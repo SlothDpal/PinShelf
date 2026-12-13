@@ -1,13 +1,12 @@
 sealed partial class MainForm
 {
     readonly ListView history=new(){
-        View=View.Details,FullRowSelect=true,BorderStyle=BorderStyle.None,
+        View=View.Details,FullRowSelect=true,BorderStyle=BorderStyle.FixedSingle,
         HeaderStyle=ColumnHeaderStyle.Nonclickable,HideSelection=false,ShowItemToolTips=true,
         Font=new Font("Segoe UI",9.5f),Dock=DockStyle.Fill
     };
     readonly Label stats=new(){
-        Dock=DockStyle.Top,Height=60,BackColor=Color.FromArgb(29,43,65),
-        ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),
+        TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(2,0,0,0),
         Text=Ui.T("Журнал загрузки"),Font=new Font("Segoe UI",10,FontStyle.Bold)
     };
     readonly Button scanButton=new(){Text="Найти копии"};
@@ -23,7 +22,7 @@ sealed partial class MainForm
         var groups=new List<(string[] Files,string Digest)>();
         scanning=true;
         last=root;
-        scanButton.Enabled=go.Enabled=resume.Enabled=false;
+        scanButton.Enabled=go.Enabled=false;
         cancel.Enabled=true;
         status.Text=Ui.T("Проверяю папку и подпапки. Двойной щелчок по совпадению покажет файл в Проводнике.");
         stats.Text=Ui.T("Ищу изображения…");
@@ -45,7 +44,7 @@ sealed partial class MainForm
         finally {
             scanning=false;
             active.Dispose(); active=null;
-            scanButton.Enabled=go.Enabled=resume.Enabled=true;
+            scanButton.Enabled=go.Enabled=true;
             cancel.Enabled=false;
             if(closing) Close();
         }
@@ -53,8 +52,6 @@ sealed partial class MainForm
     string previous="";
     void SetupJournal()
     {
-        var panel=new Panel{Bounds=new Rectangle(660,14,470,582),BackColor=Color.White,
-            Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom};
         history.DoubleClick+=(_,_)=>{
             if(history.SelectedItems.Count==1 && history.SelectedItems[0].Tag is string path && File.Exists(path))
                 System.Diagnostics.Process.Start("explorer.exe","/select,\""+path+"\"");
@@ -63,9 +60,6 @@ sealed partial class MainForm
         history.Columns.Add("Событие",112);
         history.Columns.Add("Подробности",248);
         history.Resize+=(_,_)=>history.Columns[2].Width=Math.Max(120,history.ClientSize.Width-history.Columns[0].Width-history.Columns[1].Width-22);
-        panel.Controls.Add(history);
-        panel.Controls.Add(stats);
-        Controls.Add(panel);
         Journal("Готово",Ui.T("Здесь появятся события загрузки"));
     }
 

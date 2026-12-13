@@ -16,7 +16,7 @@ sealed partial class MainForm
         active=new CancellationTokenSource();
         var token=active.Token;
         resetCleanup();
-        go.Enabled=resume.Enabled=scanButton.Enabled=false;
+        go.Enabled=scanButton.Enabled=false;
         cancel.Enabled=true;
         last=root;
         status.Text=export?Ui.T("Готовлю экспорт SHA-256…"):Ui.T("Пересчитываю SHA-256 в выбранной папке без подпапок…");
@@ -39,7 +39,7 @@ sealed partial class MainForm
           catch(Exception ex){status.Text=ex.Message;Journal("Ошибка",ex.Message);}
         finally {
             active.Dispose(); active=null;
-            go.Enabled=resume.Enabled=scanButton.Enabled=true;
+            go.Enabled=scanButton.Enabled=true;
             cancel.Enabled=false;
             if(closing) Close();
         }
@@ -52,7 +52,7 @@ sealed partial class MainForm
         active=new CancellationTokenSource();
         var ct=active.Token;
         resetCleanup();
-        go.Enabled=resume.Enabled=scanButton.Enabled=false;
+        go.Enabled=scanButton.Enabled=false;
         try
         {
             var rows=await Task.Run(()=>Ordering.Plan(root),ct);
@@ -88,7 +88,7 @@ sealed partial class MainForm
         finally
         {
             active.Dispose();active=null;
-            go.Enabled=resume.Enabled=scanButton.Enabled=true;
+            go.Enabled=scanButton.Enabled=true;
             cancel.Enabled=false;
             if(closing) Close();
         }

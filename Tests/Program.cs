@@ -145,10 +145,34 @@ foreach(bool withPrefs in new[]{true,false}){
     var root=Directory.CreateDirectory(Path.Combine(dir,"upgrade-"+withPrefs)).FullName;
     using(var before=new Catalog(root)){
         before.Event("1","test","","");
+        before.Remember("aa/a.jpg","one");
+        before.Remember("bb/b.jpg","two");
+        before.Event("1","Сохранено","","https://i.pinimg.com/736x/aa/a.jpg?test=1");
+    }
+    var sourcesView=TableSnapshot.Read(root,"sources");
+    if(TableSnapshot.Filter(sourcesView,"https://i.pinimg.com/736x/aa/a.jpg?test=1").Count!=1 ||
+       TableSnapshot.Filter(sourcesView,"https://i.pinimg.com/originals/bb/b.jpg").Count!=1)
+        throw new Exception("Source URLs");
+    using(var before=new Catalog(root)){
+        before.Query("DELETE FROM events WHERE kind='Сохранено'");
         if(withPrefs) before.WritePreferences(System.Text.Json.JsonSerializer.Serialize(changedPrefs));
         else before.Query("DROP TABLE preferences");
         before.Query("PRAGMA user_version=1");
     }
+    using(var viewer=Catalog.Inspect(root)){
+        if(viewer.Scalar("PRAGMA user_version")!="1" || Directory.GetFiles(root,"*.bak").Length!=0)
+            throw new Exception("Viewer migrated database");
+        try {viewer.Query("DELETE FROM events");throw new Exception("Viewer writable");} catch(IOException){}
+    }
+    var eventsTable=TableSnapshot.Read(root,"events");
+    var filtered=TableSnapshot.Filter(eventsTable,"TEST");
+    if(filtered.Count!=1 || eventsTable.Columns["seq"]!.DataType!=typeof(long))throw new Exception("Viewer filter");
+    filtered.Sort="seq DESC";
+    var csv=Path.Combine(root,"events.csv");
+    TableSnapshot.Export(filtered,csv);
+    if(!File.ReadAllText(csv).Contains("\"test\"") || !TableSnapshot.Pretty("{\"key\":1}").Contains('\n'))
+        throw new Exception("Viewer export");
+    Console.WriteLine("Read-only viewer OK");
     var existingCopy=Path.Combine(root,"pinshelf.db.v1.bak");
     if(withPrefs) File.WriteAllText(existingCopy,"prior");
     if(Preferences.Load(root,settings)!=(withPrefs?changedPrefs:new Preferences())) throw new Exception("Upgrade preferences");

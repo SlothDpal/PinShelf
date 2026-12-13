@@ -26,11 +26,12 @@ PinShelf скачивает изображения из поиска Pinterest, 
 3. Выберите установленный браузер (Firefox, Chrome или Edge), вставьте ссылку и задайте лимит. Значение `0` снимает ограничение. Для пина лимит действует только на рекомендации.
 4. Нажмите **Скачать**. Если Pinterest попросит войти, сделайте это в открывшемся окне браузера. Если загрузка приостановлена, нажмите **Продолжить**.
 
-По умолчанию интерфейс русский. Переключатель **RU / EN** рядом с выбором браузера меняет язык для всех папок. PinShelf запоминает выбор. В релизе `v1.0.0` переключателя ещё нет.
+По умолчанию интерфейс русский. Переключатель **RU / EN** в правом верхнем углу меняет язык для всех папок. PinShelf запоминает выбор.
 
 ### Работа с коллекцией
 
-- **Возобновление.** Откройте **История загрузок…**, выберите задание и нажмите **Возобновить**.
+- **Возобновление.** Откройте вкладку **История**, выберите задание и нажмите **Возобновить**.
+- **Просмотр SQLite.** На вкладке **База данных** можно искать и сортировать строки, копировать значения и экспортировать выборку в CSV. В таблице `sources` адреса с пометкой `events` взяты из журнала, а с пометкой `originals` восстановлены по ключу и могут быть недоступны.
 - **Проверка файлов.** При повторной загрузке PinShelf проверяет наличие файла и его SHA-256 перед пропуском известной ссылки. В режиме перезаписи эта проверка отключена.
 - **Поиск копий.** Кнопка **Найти копии** запускает поиск точных совпадений, включая подпапки. Перед перемещением в Корзину проверьте отметки в окне **Очистить копии…**.
 - **Перенос.** Закройте PinShelf и скопируйте папку целиком вместе с `pinshelf.db`. В этой базе SQLite хранятся история, настройки папки и контрольные суммы.
@@ -54,14 +55,15 @@ PinShelf downloads images from Pinterest search results, individual pins and the
 ### Quick start
 
 1. Install the [.NET 9 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0). Download `PinShelf.exe` from [Releases](https://github.com/SlothDpal/PinShelf/releases) and run it.
-2. Select **EN** next to the browser selector. Russian is the default. PinShelf remembers your choice across all folders. Release `v1.0.0` predates the language selector. To use English, build from source as described below or choose a release that includes the selector.
+2. Select **EN** in the upper-right corner. Russian is the default. PinShelf remembers your choice across all folders.
 3. Click **Browse…** and choose a folder before pasting a link. PinShelf restores that folder’s settings, including the previous link.
 4. Choose an installed browser (Firefox, Chrome or Edge), paste the link and set the image limit. Use `0` for unlimited downloads. For a pin, the limit applies only to recommendations.
 5. Click **Download**. If Pinterest asks you to sign in, use the browser window that opens. If the download pauses, click **Resume**.
 
 ### Managing your collection
 
-- **Resume a download.** Open **Download history…**, select a job and click **Resume**.
+- **Resume a download.** Open the **History** tab, select a job and click **Resume**.
+- **Browse SQLite.** Use the **Database** tab to search and sort rows, copy values and export filtered results to CSV. In `sources`, URLs marked `events` come from the log. URLs marked `originals` are reconstructed from the key and may be unavailable.
 - **Verify files.** Before skipping a previously downloaded URL, PinShelf checks that the file exists and verifies its SHA-256 hash. Overwrite mode disables this check.
 - **Find duplicates.** Click **Find duplicates** to scan the folder and its subfolders for exact matches. Review the selection in **Clean up copies…** before moving files to the Recycle Bin.
 - **Move a collection.** Close PinShelf and copy the entire folder, including `pinshelf.db`. This SQLite database stores download history, folder settings and file checksums.

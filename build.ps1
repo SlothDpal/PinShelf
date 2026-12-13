@@ -18,7 +18,7 @@ if($LASTEXITCODE){exit $LASTEXITCODE}
 $test="$PSScriptRoot/.build/checks"
 New-Item -ItemType Directory -Force $test | Out-Null
 Copy-Item Tests/* $test -Force
-Copy-Item Source/*.cs $test -Exclude MainForm.cs,Journal.cs,Cleanup.cs,OrganizeForm.cs,HistoryForm.cs -Force
+Copy-Item Source/*.cs $test -Exclude MainForm.cs,Journal.cs,Cleanup.cs,OrganizeForm.cs,HistoryForm.cs,LayoutForm.cs,DatabaseForm.cs -Force
 (Get-Content Source/Downloader.cs -Raw).Replace('http = new()', 'http = new(new Mock())') | Set-Content "$test/Downloader.cs"
 dotnet restore $test --source Source
 if($LASTEXITCODE){exit $LASTEXITCODE}

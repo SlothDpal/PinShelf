@@ -37,7 +37,7 @@ sealed partial class Downloader
         return null;
     }
 
-    static string Key(Uri u) => string.Concat(u.Segments.Skip(2));
+    internal static string Key(Uri u) => string.Concat(u.Segments.Skip(2));
     async Task<(byte[] bytes,string ext,Uri url)?> Fetch(Uri u,CancellationToken ct)
     {
         var key=Key(u);
@@ -160,7 +160,7 @@ sealed partial class Downloader
                 skipped++;
                 mainSaved|=main;
                 Event?.Invoke("Копия",match??Ui.T("Уже обработано"));
-                db.Event(path,"Копия пропущена",match??"",image.AbsoluteUri);
+                db.Event(path,"Копия пропущена",match??"",file.url.AbsoluteUri);
                 if(match!=null)db.Remember(Key(image),digest);
                 Record(image);
                 report(Summary);

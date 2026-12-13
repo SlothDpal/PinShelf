@@ -42,7 +42,9 @@ sealed partial class Catalog : IDisposable
         Query($"INSERT OR REPLACE INTO preferences VALUES(1,{Q(body)})");
     }
     [DllImport(Lib)] static extern int sqlite3_open_v2([MarshalAs(UnmanagedType.LPUTF8Str)] string file,out IntPtr db,int flags,IntPtr vfs);
-    public Catalog(string root,bool readOnly=false)
+    public static Catalog Inspect(string root)=>new(root,true,false);
+    public Catalog(string root,bool readOnly=false):this(root,readOnly,true){}
+    Catalog(string root,bool readOnly,bool migrate)
     {
         string file=Path.Combine(root,"pinshelf.db");
         if(File.Exists(file) && File.GetAttributes(file).HasFlag(FileAttributes.ReparsePoint)) throw new IOException(Ui.T("Ссылка вместо базы."));
@@ -69,7 +71,7 @@ sealed partial class Catalog : IDisposable
             int schema=int.Parse(Scalar("PRAGMA user_version"));
             if(schema>CurrentVersion) throw new IOException((Ui.English ? $"Database version {schema} requires a newer version of PinShelf. Please update the app." : $"База версии {schema} создана более новой версией PinShelf. Обновите программу."));
             if(schema<1) throw new IOException(Ui.T("Неизвестная версия pinshelf.db."));
-            if(schema<CurrentVersion){
+            if(migrate && schema<CurrentVersion){
                 if(readOnly){
                     Dispose();
                     using(var upgrade=new Catalog(root)){}
