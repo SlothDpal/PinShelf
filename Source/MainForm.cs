@@ -1,0 +1,332 @@
+using System.Diagnostics;
+
+sealed partial class MainForm : Form
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        ApplicationConfiguration.Initialize();
+        using var form=new MainForm();
+        if(args.Length>=2 && args[0]=="--test")
+        {
+            SynchronizationContext.SetSynchronizationContext(null); using var timeout=new CancellationTokenSource(65000);
+            var job=new Downloader{OnPause=s=>File.AppendAllText("test.log",s)};
+            try {
+                string result=job.Run(Downloader.Parse(args[1]),Environment.CurrentDirectory,2,
+                    s=>File.AppendAllText("test.log",s+Environment.NewLine),timeout.Token,true,choice:args.Length>2?Enum.Parse<Browser>(args[2]):Browser.Firefox).GetAwaiter().GetResult();
+                File.AppendAllText("test.log",result+" "+job.Summary);
+            } catch(Exception e) { File.AppendAllText("test.log",e.ToString()); Environment.ExitCode=1; }
+            return;
+        }
+        Application.Run(form);
+    }
+
+    readonly TextBox url=new(), folder=new();
+    readonly ComboBox browser=new(){DropDownStyle=ComboBoxStyle.DropDownList};
+    readonly ComboBox conflict=new(){DropDownStyle=ComboBoxStyle.DropDownList};
+    readonly CheckBox timestamp=new(){Text="Создавать в папке подпапку со штампом времени", Checked=false};
+    readonly NumericUpDown limit=new(){Maximum=1000000,ThousandsSeparator=true};
+    readonly Label status=new(){Text="Для входа в Pinterest откроется отдельное окно браузера."};
+    readonly Button go=new(){Text="Скачать", BackColor=Color.FromArgb(179,18,53), ForeColor=Color.White, FlatStyle=FlatStyle.Flat};
+    readonly Button cancel=new(){Text="Остановить",Enabled=false};
+    readonly TextBox delay=new(){Text="0,5"};
+    readonly Button pause=new(){Text="Пауза",Enabled=false};
+    readonly Button resume=new(){Text="История загрузок…"};
+    Downloader? running;
+    CancellationTokenSource? active;
+    string? last;
+    bool closing;
+
+    readonly System.Windows.Forms.Timer saveTimer=new(){Interval=450};
+    string loadedFolder="";
+    Preferences saved=new();
+    bool applying,dirty,loadFailed;
+
+    Preferences CurrentPreferences()=>new(url.Text.Trim(),timestamp.Checked,
+        Downloader.TryDelay(delay.Text,out _)?delay.Text.Trim():saved.Delay,
+        browser.SelectedIndex,conflict.SelectedIndex,(int)limit.Value);
+
+    void SavePreferences(bool force=false)
+    {
+        saveTimer.Stop();
+        if(loadFailed || loadedFolder=="" || (!dirty && !force)) return;
+        try {
+            if(!Directory.Exists(loadedFolder)) return;
+            var next=CurrentPreferences();
+            next.Save(loadedFolder);
+            saved=next;
+            dirty=false;
+        } catch(Exception e){status.Text="Не удалось сохранить настройки. "+e.Message;}
+    }
+
+    bool SwitchFolder(bool reload=false)
+    {
+        var root=folder.Text.Trim();
+        if(!Path.IsPathFullyQualified(root)) return false;
+        try {
+            root=Path.GetFullPath(root);
+            if(!reload && loadedFolder!="" && Preferences.SameFolder(root,loadedFolder) && !loadFailed) return true;
+            SavePreferences();
+            loadedFolder=root;
+            dirty=false;
+            applying=true;
+            loadFailed=true;
+            Exception? error=null;
+            try {saved=Preferences.Load(root,Preferences.Legacy);}
+            catch(Exception e){saved=new();error=e;}
+            url.Text=saved.Url;
+            timestamp.Checked=saved.Timestamp;
+            delay.Text=saved.Delay;
+            browser.SelectedIndex=saved.Browser;
+            conflict.SelectedIndex=saved.Conflict;
+            limit.Value=saved.Limit;
+            if(error!=null){
+                status.Text="Не удалось прочитать настройки. "+error.Message;
+                return false;
+            }
+            loadFailed=false;
+            FolderPreference.Write(Preferences.Pointer,root);
+            if(Visible && !IsDisposed) BeginInvoke(new Action(()=>ReviewLegacy(root)));
+        } catch(Exception e){status.Text="Настройки папки. "+e.Message;return !loadFailed;}
+        finally {applying=false;}
+        return true;
+    }
+
+    MainForm()
+    {
+        Text="PinShelf";
+        Font=new Font("Segoe UI",10);
+        AutoScaleMode=AutoScaleMode.Dpi;
+        ClientSize=new Size(1145,610);
+        StartPosition=FormStartPosition.CenterScreen;
+        SetupJournal();
+        AutoScroll=true;
+        FormBorderStyle=FormBorderStyle.Sizable;
+        MaximizeBox=true;
+        BackColor=Color.White;
+        void Place(Control c,int x,int y,int w,int h=30)
+        {
+            c.SetBounds(x,y,w,h);
+            Controls.Add(c);
+        }
+        Place(new Label{Text="PinShelf", Font=new Font("Segoe UI",20,FontStyle.Bold)},24,14,137,44);
+        var help=new LinkLabel{Text="Как скачать?"};
+        Place(help,169,14,145,23);
+        var filesHelp=new LinkLabel{Text="Папки и файлы"};
+        Place(filesHelp,169,38,145,24);
+        filesHelp.LinkClicked+=(_,_)=>MessageBox.Show(this,
+            """
+            У каждой папки свои настройки. Со штампом времени каждая
+            новая загрузка получает подпапку со своей историей.
+            Для переноса закройте PinShelf и скопируйте всю папку с pinshelf.db.
+
+            Если PinShelf предложит удалить старые служебные файлы,
+            нажмите «Оставить всё», чтобы сохранить их.
+
+            «Найти копии» ищет точные совпадения и в подпапках.
+            В «Очистить копии…» лишние файлы уже отмечены.
+            Проверьте отметки и нажмите «В Корзину». Если Windows
+            предложит удалить файлы безвозвратно, нажмите «Нет».
+
+            «Упорядочить файлы…» покажет новые имена до переименования.
+            «Рескан» проверяет файлы без подпапок.
+            «Экспорт SHA-256…» сохраняет текущий список контрольных сумм.
+            ""","PinShelf — папки и файлы");
+        help.LinkClicked+=(_,_)=>MessageBox.Show(this,
+            """
+            1. Нажмите «Выбрать…» и укажите папку для картинок.
+            2. Выберите установленный браузер.
+            3. Скопируйте ссылку на поиск Pinterest или пин (можно pin.it).
+               Для одной картинки скопируйте ссылку с i.pinimg.com.
+               Нажмите «Вставить».
+            4. Укажите лимит и нажмите «Скачать».
+               Если Pinterest попросит войти, войдите в открывшемся окне.
+            5. Нажмите «Открыть папку», чтобы посмотреть результат.
+
+            Лимит 10 — до 10 новых картинок. 0 — без ограничения.
+            У пина лимит касается только рекомендаций.
+
+            После проверки в браузере нажмите «Продолжить», если стоит пауза.
+            После остановки выберите «История загрузок…» → задание → «Возобновить».
+            Если задания нет, нажмите «Другая папка…» и укажите папку с картинками.
+            ""","PinShelf — как скачать картинки");
+        Place(new Label{Text="Браузер"},327,26,81);
+        browser.Items.AddRange(new object[]{"Mozilla Firefox","Google Chrome","Microsoft Edge"});
+        browser.SelectedIndex=0;
+        Place(browser,410,22,222);
+        Place(new Label{Text="Ссылка на поиск Pinterest, пин или картинку"},26,70,570);
+        url.PlaceholderText="https://ru.pinterest.com/search/pins/?q=…";
+        Place(url,28,98,480);
+        var paste=new Button{Text="Вставить"};
+        Place(paste,516,95,116,32);
+        paste.Click+=(_,_)=>{if(Clipboard.ContainsText()) url.Text=Clipboard.GetText().Trim();};
+        Place(new Label{Text="Куда сохранить"},26,142,450);
+        Place(folder,28,169,480);
+        var browse=new Button{Text="Выбрать…"};
+        Place(browse,516,166,116,32);
+        browse.Click+=(_,_)=>{
+            string initial=FolderPreference.StartAt(folder.Text);
+            using var dlg=new FolderBrowserDialog{InitialDirectory=initial,SelectedPath=initial};
+            if(dlg.ShowDialog(this)==DialogResult.OK) {folder.Text=dlg.SelectedPath; SwitchFolder(reload:true);}
+        };
+        Place(timestamp,28,205,435,34);
+        Place(scanButton,470,205,162,34);
+        Place(cleanup,470,306,162,34);
+        cleanup.Click+=(_,_)=>ReviewCopies();
+        folder.TextChanged+=(_,_)=>{last=null;resetCleanup();};
+        scanButton.Click+=(_,_)=>FindCopies();
+        Place(new Label{Text="Если файл уже есть"},26,257,165);
+        conflict.Items.AddRange(new object[]{"Сравнить и добавить номер, если файлы разные","Не перезаписывать (пропустить)","Перезаписывать"});
+        conflict.SelectedIndex=0;
+        Place(conflict,192,253,440);
+        Place(new Label{Text="Лимит картинок"},26,309,134);
+        Place(limit,164,306,108);
+        Place(new Label{Text="0 — без ограничения"},286,309,180);
+        Place(go,28,410,130,40);
+        Place(cancel,315,410,140,40);
+        Place(pause,166,410,140,40);
+        Place(new Label{Text="Задержка, с"},26,362,130);
+        Place(delay,164,359,108);
+        Place(new Label{Text="Напр. 0,5"},284,362,105);
+        Place(resume,390,354,242,36);
+        resume.Click+=(_,_)=>ShowHistory(last??folder.Text.Trim());
+        pause.Click+=(_,_)=>{
+            if(running==null) return;
+            running.Paused=!running.Paused;
+            pause.Text=running.Paused?"Продолжить":"Пауза";
+            Journal(running.Paused?"Пауза":"Продолжение",running.Summary);
+            status.Text=running.Paused?"Пауза после текущего запроса. "+running.Summary:"Продолжаю…";
+        };
+        var open=new Button{Text="Открыть папку"};
+        Place(open,470,410,162,40);
+        open.Click+=(_,_)=>{
+            if(FolderPreference.OpenTarget(folder.Text,last) is string target)
+            {
+                try { Process.Start(new ProcessStartInfo(target){UseShellExecute=true}); }
+                catch(Exception ex){status.Text=ex.Message;}
+            }
+            else status.Text="Папка не найдена. Проверьте выбранный путь.";
+        };
+        Place(order,28,464,184,36);
+        var rescan=new Button{Text="Рескан"};
+        Place(rescan,218,464,90,36);
+        var export=new Button{Text="Экспорт SHA-256…"};
+        Place(export,314,464,156,36);
+        export.Click+=(_,_)=>Rescan(true);
+        scanButton.EnabledChanged+=(_,_)=>export.Enabled=scanButton.Enabled;
+        rescan.Click+=(_,_)=>Rescan();
+        scanButton.EnabledChanged+=(_,_)=>rescan.Enabled=scanButton.Enabled;
+        order.Click+=(_,_)=>Organize();
+        scanButton.EnabledChanged+=(_,_)=>order.Enabled=scanButton.Enabled;
+        var clear=new Button{Text="Очистить журнал"};
+        Place(clear,476,464,156,36);
+        clear.Click+=(_,_)=>{history.Items.Clear();previous="";};
+        Place(status,26,514,605,90);
+        folder.Text=Preferences.StartupFolder();
+        SwitchFolder();
+        void Changed(object? sender,EventArgs args){
+            if(applying) return;
+            dirty=true;
+            saveTimer.Stop();
+            saveTimer.Start();
+        }
+        saveTimer.Tick+=(_,_)=>SavePreferences();
+        url.TextChanged+=Changed;
+        delay.TextChanged+=Changed;
+        timestamp.CheckedChanged+=Changed;
+        browser.SelectedIndexChanged+=Changed;
+        conflict.SelectedIndexChanged+=Changed;
+        limit.ValueChanged+=Changed;
+        folder.Leave+=(_,_)=>SwitchFolder();
+        FormClosed+=(_,_)=>{SwitchFolder();SavePreferences();saveTimer.Dispose();};
+        go.Click+=(_,_)=>StartDownload();
+        AcceptButton=go;
+        cancel.Click+=(_,_)=>active?.Cancel();
+        FormClosing+=(_,e)=>{if(active!=null){e.Cancel=true;closing=true;active.Cancel();}};
+        Shown+=(_,_)=>{url.Focus();ReviewLegacy(loadedFolder);};
+    }
+
+    async void StartDownload(string? checkpoint=null)
+    {
+        if(active!=null) return;
+        if(!SwitchFolder()){
+            if(!Path.IsPathFullyQualified(folder.Text.Trim())) status.Text="Укажите полный путь к папке.";
+            return;
+        }
+        if(!Downloader.TryDelay(delay.Text,out var seconds))
+        {
+            MessageBox.Show(this,"Введите задержку от 0 до 3600 секунд, например 0,5.","PinShelf");
+            delay.Focus();
+            delay.SelectAll();
+            return;
+        }
+        var job=new Downloader{Resume=checkpoint,Delay=seconds};
+        running=job;
+        job.Event=(kind,detail)=>BeginInvoke(new Action(()=>{if(running==job) Journal(kind,detail);}));
+        job.OnPause=reason=>BeginInvoke(new Action(()=>{
+            if(running!=job || !job.Paused) return;
+            pause.Text="Продолжить";
+            status.Text=reason;
+            Journal("Пауза",reason);
+        }));
+        try {
+            var address=Downloader.Parse(url.Text);
+            if(!Path.IsPathFullyQualified(folder.Text)) throw new ArgumentException("Укажите полный путь к папке.");
+            Directory.CreateDirectory(loadedFolder);
+            SavePreferences(force:true);
+            string dir=checkpoint==null ? Storage.Destination(loadedFolder,timestamp.Checked) : loadedFolder;
+            last=dir;
+            int max=(int)limit.Value;
+            active=new CancellationTokenSource();
+            var token=active.Token;
+            var choice=(Browser)browser.SelectedIndex;
+            var mode=(Conflict)conflict.SelectedIndex;
+            resetCleanup();
+            scanButton.Enabled=delay.Enabled=resume.Enabled=limit.Enabled=browser.Enabled=conflict.Enabled=timestamp.Enabled=go.Enabled=false;
+            pause.Enabled=cancel.Enabled=true;
+            status.Text="Начинаю загрузку…";
+            Journal(checkpoint==null?"Старт":"Продолжение",address.AbsoluteUri);
+            stats.Text=job.Summary;
+            IProgress<string> progress=new Progress<string>(s=>{
+                if(running!=job) return;
+                stats.Text=job.Summary;
+                if(job.Paused) return;
+                status.Text=s;
+                if(s.StartsWith("HTTP 429")) Journal("Ожидание",s);
+                else if(s.StartsWith("Запускаю") || s.StartsWith("Проверяю")) Journal("Подготовка",s);
+            });
+            string result=await Task.Run(()=>job.Run(address,dir,max,progress.Report,token,mode:mode,choice:choice));
+            status.Text=result+"   •   "+job.Summary;
+            Journal("Завершено",result);
+        } catch(OperationCanceledException) when(active?.IsCancellationRequested==true) {Journal("Остановлено",job.Summary);status.Text="Остановлено   •   "+job.Summary;}
+          catch(Exception ex) {Journal("Ошибка",ex.Message);status.Text=ex.Message; if(!closing) MessageBox.Show(this,ex.Message,"PinShelf");}
+        finally {
+            active?.Dispose();
+            active=null;
+            scanButton.Enabled=delay.Enabled=resume.Enabled=limit.Enabled=browser.Enabled=conflict.Enabled=timestamp.Enabled=go.Enabled=true;
+            pause.Enabled=cancel.Enabled=false;
+            pause.Text="Пауза";
+            stats.Text=job.Summary;
+            running=null;
+            if(closing) Close();
+        }
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,11 @@
+.build/
+**/bin/
+**/obj/
+.vs/
+Release/
+Archive/
+
+# Local AI instructions and project memory
+/AGENTS.md
+/PROJECT_MEMORY.md
+/TODO.md
