@@ -142,6 +142,9 @@ File.WriteAllText(settings,System.Text.Json.JsonSerializer.Serialize(new{Folder=
 var initial=Preferences.Load(batch,settings);
 if(initial!=new Preferences(u.AbsoluteUri,true,"0.75") || Preferences.Load(dir,settings)!=new Preferences()) throw new Exception("Migration");
 var changedPrefs=new Preferences("https://example.org/a'b",false,"0,25",(int)Browser.Opera,1,123);
+if(new Preferences().Url!="https://pinterest.com/")throw new Exception("Default home URL");
+new Preferences("  ",true).Save(dir);
+if(Preferences.Load(dir,settings)!=new Preferences("https://pinterest.com/",true))throw new Exception("Blank saved URL");
 changedPrefs.Save(batch);
 new Preferences("second",true,"1",1,2,99).Save(dir);
 if(Preferences.Load(batch,settings)!=changedPrefs || Preferences.Load(dir,settings)!=new Preferences("second",true,"1",1,2,99)) throw new Exception("Folder isolation");

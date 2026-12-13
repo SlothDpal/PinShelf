@@ -49,7 +49,7 @@ sealed partial class MainForm : Form
             tips.SetToolTip(entry.target,Ui.English ? entry.en : entry.ru);
     }
 
-    readonly TextBox url=new(), folder=new();
+    readonly TextBox url=new(){Text=Preferences.HomeUrl}, folder=new();
     readonly Button account=new(){Text="Сменить аккаунт"};
 
     async void SwitchAccount(object? sender,EventArgs args)
@@ -351,7 +351,7 @@ sealed partial class MainForm : Form
             stats.Text=Ui.T("Журнал загрузки");
             browser.Invalidate();
             status.Text=browser.SelectedIndex<0?NoBrowser:Ui.T("Для входа в Pinterest откроется отдельное окно браузера.");
-            url.PlaceholderText=Ui.English?"https://www.pinterest.com/search/pins/?q=…":"https://ru.pinterest.com/search/pins/?q=…";
+            url.PlaceholderText=Preferences.HomeUrl;
         }
         ApplyLanguage();
         language.SelectionChangeCommitted+=(_,_)=>{

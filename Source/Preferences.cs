@@ -1,7 +1,9 @@
 using System.Text.Json;
 
-sealed record Preferences(string Url="",bool Timestamp=false,string Delay="0,5",int Browser=0,int Conflict=0,int Limit=0)
+sealed record Preferences(string Url=Preferences.HomeUrl,bool Timestamp=false,string Delay="0,5",int Browser=0,int Conflict=0,int Limit=0)
 {
+    public const string HomeUrl="https://pinterest.com/";
+    static string LinkOrHome(string url)=>string.IsNullOrWhiteSpace(url)?HomeUrl:url;
     public static string Pointer=>Path.Combine(Path.GetDirectoryName(FolderPreference.FileName)!,"last-folder.txt");
     public static string Legacy=>Path.Combine(Path.GetDirectoryName(Pointer)!,"settings.json");
     record OldSettings(string Folder,string Url,bool Timestamp,string Delay);
@@ -29,12 +31,12 @@ sealed record Preferences(string Url="",bool Timestamp=false,string Delay="0,5",
                 && db.Query("SELECT body FROM preferences WHERE id=1").FirstOrDefault() is {} row){
                 var p=JsonSerializer.Deserialize<Preferences>(row[0]);
                 if(p is { Url:not null,Delay:not null,Browser:>=0 and <=(int)global::Browser.FirefoxLocal,Conflict:>=0 and <=2,Limit:>=0 and <=1000000 }
-                    && Downloader.TryDelay(p.Delay,out _)) return p;
+                    && Downloader.TryDelay(p.Delay,out _)) return p with {Url=LinkOrHome(p.Url)};
                 throw new InvalidDataException(Ui.T("Некорректные настройки папки."));
             }
         }
         if(ReadLegacy(legacy) is {} old && SameFolder(root,old.Folder))
-            return new(old.Url,old.Timestamp,old.Delay);
+            return new(LinkOrHome(old.Url),old.Timestamp,old.Delay);
         return new();
     }
 
