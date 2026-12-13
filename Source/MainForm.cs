@@ -22,6 +22,12 @@ sealed partial class MainForm : Form
         Application.Run(form);
     }
 
+    static void SetTips(ToolTip tips,params (Control target,string ru,string en)[] entries)
+    {
+        foreach(var entry in entries)
+            tips.SetToolTip(entry.target,Ui.English ? entry.en : entry.ru);
+    }
+
     readonly TextBox url=new(), folder=new();
     readonly ComboBox browser=new(){DropDownStyle=ComboBoxStyle.DropDownList};
     readonly ComboBox conflict=new(){DropDownStyle=ComboBoxStyle.DropDownList};
@@ -233,8 +239,34 @@ sealed partial class MainForm : Form
         var modes=conflict.Items.Cast<string>().ToArray();
         var headers=history.Columns.Cast<ColumnHeader>().Select(c=>c.Text).ToArray();
         var welcome=history.Items[0];
+        var tips=new ToolTip();
+        Disposed+=(_,_)=>tips.Dispose();
         void ApplyLanguage()
         {
+            SetTips(tips,
+                (help,"Показать шаги загрузки.","Show the download steps."),
+                (filesHelp,"Узнать, где хранятся файлы и история.","Learn where files and history are stored."),
+                (browser,"Выберите браузер для работы с Pinterest.","Choose a browser for Pinterest."),
+                (language,"Сменить язык интерфейса.","Change the interface language."),
+                (url,"Вставьте ссылку на пин, поиск или изображение.","Enter a pin, search or image URL."),
+                (paste,"Вставить ссылку из буфера обмена.","Paste a URL from the clipboard."),
+                (folder,"Укажите полный путь к папке загрузки.","Enter the full path to the download folder."),
+                (browse,"Выбрать папку и загрузить её настройки.","Choose a folder and load its settings."),
+                (timestamp,"Создавать отдельную подпапку с датой и временем запуска.","Create a dated subfolder for each download."),
+                (scanButton,"Найти точные копии в папке и подпапках.","Find identical files in this folder and its subfolders."),
+                (cleanup,"Выбрать копии для перемещения в Корзину.","Choose duplicates to move to the Recycle Bin."),
+                (conflict,"Выберите, что делать при совпадении имён файлов.","Choose what to do when file names match."),
+                (limit,"Лимит новых картинок без основного пина. 0 — без ограничений.","Limit new images excluding the main pin. Use 0 for no limit."),
+                (delay,"Пауза между запросами изображений в секундах.","Wait this many seconds between image requests."),
+                (resume,"Открыть историю папки и выбрать задание для продолжения.","Open folder history to resume a download."),
+                (go,"Начать новую загрузку по указанной ссылке.","Start a new download from this URL."),
+                (pause,"Приостановить загрузку после запроса или продолжить её.","Pause after the current request or resume downloading."),
+                (cancel,"Остановить операцию. Скачанные файлы сохранятся.","Stop the operation and keep downloaded files."),
+                (open,"Открыть папку загрузки в Проводнике.","Open the download folder in File Explorer."),
+                (order,"Посмотреть новые номера файлов перед переименованием.","Preview file numbering before renaming."),
+                (rescan,"Заново вычислить SHA-256 файлов в папке.","Recalculate SHA-256 hashes for files in this folder."),
+                (export,"Сохранить таблицу контрольных сумм в текстовый файл.","Save the checksum table as a text file."),
+                (clear,"Убрать записи с экрана. История сохранится.","Clear the display and keep saved history."));
             foreach(var item in captions) item.Control.Text=Ui.T(item.Caption);
             for(int i=0;i<headers.Length;i++) history.Columns[i].Text=Ui.T(headers[i]);
             applying=true;
@@ -299,6 +331,10 @@ sealed partial class MainForm : Form
             return;
         }
         var job=new Downloader{Resume=checkpoint,Delay=seconds};
+        var elapsed=new System.Diagnostics.Stopwatch();
+        using var refresh=new System.Windows.Forms.Timer{Interval=500};
+        void UpdateStats() => stats.Text=job.Summary+Environment.NewLine+job.TransferSummary(elapsed.Elapsed);
+        refresh.Tick+=(_,_)=>UpdateStats();
         running=job;
         job.Event=(kind,detail)=>BeginInvoke(new Action(()=>{if(running==job) Journal(kind,detail);}));
         job.OnPause=reason=>BeginInvoke(new Action(()=>{
@@ -324,16 +360,24 @@ sealed partial class MainForm : Form
             pause.Enabled=cancel.Enabled=true;
             status.Text=Ui.T("Начинаю загрузку…");
             Journal(checkpoint==null?"Старт":"Продолжение",address.AbsoluteUri);
-            stats.Text=job.Summary;
+            elapsed.Start();
+            refresh.Start();
+            UpdateStats();
             IProgress<string> progress=new Progress<string>(s=>{
                 if(running!=job) return;
-                stats.Text=job.Summary;
+                UpdateStats();
                 if(job.Paused) return;
                 status.Text=s;
                 if(s.StartsWith("HTTP 429")) Journal("Ожидание",s);
                 else if(s.StartsWith(Ui.T("Запускаю")) || s.StartsWith(Ui.T("Проверяю"))) Journal("Подготовка",s);
             });
-            string result=await Task.Run(()=>job.Run(address,dir,max,progress.Report,token,mode:mode,choice:choice));
+            string result;
+            try {
+                result=await Task.Run(()=>job.Run(address,dir,max,progress.Report,token,mode:mode,choice:choice));
+            } finally {
+                elapsed.Stop();
+                refresh.Stop();
+            }
             status.Text=result+"   •   "+job.Summary;
             Journal("Завершено",result);
         } catch(OperationCanceledException) when(active?.IsCancellationRequested==true) {Journal("Остановлено",job.Summary);status.Text=Ui.T("Остановлено   •   ")+job.Summary;}
@@ -344,7 +388,7 @@ sealed partial class MainForm : Form
             scanButton.Enabled=delay.Enabled=resume.Enabled=limit.Enabled=browser.Enabled=conflict.Enabled=timestamp.Enabled=go.Enabled=true;
             pause.Enabled=cancel.Enabled=false;
             pause.Text=Ui.T("Пауза");
-            stats.Text=job.Summary;
+            UpdateStats();
             running=null;
             if(closing) Close();
         }

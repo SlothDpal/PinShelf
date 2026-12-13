@@ -6,7 +6,7 @@ sealed partial class MainForm
         Font=new Font("Segoe UI",9.5f),Dock=DockStyle.Fill
     };
     readonly Label stats=new(){
-        Dock=DockStyle.Top,Height=46,BackColor=Color.FromArgb(29,43,65),
+        Dock=DockStyle.Top,Height=60,BackColor=Color.FromArgb(29,43,65),
         ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),
         Text=Ui.T("Журнал загрузки"),Font=new Font("Segoe UI",10,FontStyle.Bold)
     };

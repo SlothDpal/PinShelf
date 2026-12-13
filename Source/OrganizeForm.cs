@@ -66,7 +66,12 @@ sealed partial class MainForm
             var header=new Label{Dock=DockStyle.Top,Height=88,Padding=new Padding(10),Text=(Ui.English ? $"{root}\nImages {rows.Length} • To rename {rows.Count(x=>x.Old!=x.New)}. This folder only, including 0000_main.\nNames in pinshelf.db and SHA-256 checksums will be updated. Other apps may still use the old paths." : $"{root}\nИзображений {rows.Length} • Сменят имя {rows.Count(x=>x.Old!=x.New)}. Только эта папка, включая 0000_main.\nИмена в pinshelf.db и суммы SHA-256 обновятся. Пути в других программах могут устареть.")};
             var buttons=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=55,Padding=new Padding(6)};
             var cancelPreview=new Button{Text=Ui.T("Отмена"),DialogResult=DialogResult.Cancel,Width=130,Height=35};
-            buttons.Controls.AddRange(new Control[]{cancelPreview,new Button{Text=Ui.T("Применить и пересчитать"),DialogResult=DialogResult.OK,Height=35,Width=260}});
+            var applyPreview=new Button{Text=Ui.T("Применить и пересчитать"),DialogResult=DialogResult.OK,Height=35,Width=260};
+            buttons.Controls.AddRange(new Control[]{cancelPreview,applyPreview});
+            using var tips=new ToolTip();
+            SetTips(tips,
+                (cancelPreview,"Закрыть без переименования.","Close without renaming files."),
+                (applyPreview,"Переименовать файлы по списку и обновить индекс.","Rename files as shown and update the index."));
             preview.CancelButton=cancelPreview;
             preview.Controls.AddRange(new Control[]{list,header,buttons});
             if(preview.ShowDialog(this)!=DialogResult.OK) return;

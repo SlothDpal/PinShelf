@@ -32,6 +32,10 @@ if(Mock.n!=2 || job.Saved!=0 || Directory.GetFiles(dir,"*.jpg").Length!=1) throw
 var again=new Downloader{Resume=job.JobId};
 await again.Run(u,dir,0,Console.WriteLine,default);
 if(Mock.n!=2) throw new Exception();
+if(job.Received!=Mock.data.Length || again.Received!=0 ||
+   !job.TransferSummary(TimeSpan.FromHours(25)).EndsWith("25:00:00") ||
+   !job.TransferSummary(TimeSpan.FromSeconds(2)).Contains(Ui.English?"8 B/s":"8 Б/с"))
+    throw new Exception("Transfer statistics");
 Directory.CreateDirectory(Path.Combine(dir,"sub"));
 File.WriteAllBytes(Path.Combine(dir,"sub","0038.jpg"),Mock.data);
 var different=Mock.data.ToArray();different[^1]^=1;

@@ -51,6 +51,12 @@ sealed partial class MainForm
         var defaults=new Button{Text=Ui.T("Оставить старые"),Width=160,Height=36};
         var close=new Button{Text=Ui.T("Отмена"),Width=100,Height=36,DialogResult=DialogResult.Cancel};
         bar.Controls.AddRange(new Control[]{apply,none,defaults,close});
+        using var tips=new ToolTip();
+        SetTips(tips,
+            (apply,"Проверить и переместить отмеченные копии в Корзину.","Verify and recycle the selected copies."),
+            (none,"Снять отметки со всех копий.","Uncheck all copies."),
+            (defaults,"Отметить все копии, кроме самой старой в каждой группе.","Check all but the oldest file in each group."),
+            (close,"Закрыть окно и сохранить все копии.","Close and keep all copies."));
         dialog.Controls.AddRange(new Control[]{list,top,bar});
         dialog.CancelButton=close;
         var rows=new List<ListViewItem[]>();
@@ -157,6 +163,11 @@ sealed partial class MainForm
             var keep=new Button{Text=Ui.T("Оставить всё"),Width=160,Height=34,DialogResult=DialogResult.Cancel};
             var remove=new Button{Text=Ui.T("В Корзину"),Width=160,Height=34,DialogResult=DialogResult.OK};
             bar.Controls.AddRange(new Control[]{keep,remove});
+            using var tips=new ToolTip();
+            SetTips(tips,
+                (list,"Отметьте старые файлы для переноса в Корзину.","Check old files to recycle."),
+                (keep,"Оставить все старые файлы в папке.","Keep all old files in the folder."),
+                (remove,"Повторно проверить и переместить отмеченные файлы в Корзину.","Recheck and recycle selected files."));
             dialog.Controls.AddRange(new Control[]{list,note,bar});
             dialog.AcceptButton=dialog.CancelButton=keep;
             dialog.ActiveControl=keep;

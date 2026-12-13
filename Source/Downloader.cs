@@ -61,6 +61,7 @@ sealed partial class Downloader
                 }
                 if(!r.IsSuccessStatusCode) break;
                 var bytes=await r.Content.ReadAsByteArrayAsync(ct);
+                Interlocked.Add(ref received,bytes.LongLength);
                 if(Format(bytes) is string ext) return (bytes,ext,src);
             } catch(HttpRequestException) { }
               catch(TaskCanceledException) when(!ct.IsCancellationRequested) { }
@@ -68,6 +69,25 @@ sealed partial class Downloader
             }
         }
         return null;
+    }
+
+    long received;
+    public long Received => Interlocked.Read(ref received);
+
+    public string TransferSummary(TimeSpan elapsed)
+    {
+        static string Size(double bytes)
+        {
+            string[] units=Ui.English ? ["B","KB","MB","GB","TB"] : ["Б","КБ","МБ","ГБ","ТБ"];
+            int i=0;
+            while(bytes>=1000 && i<units.Length-1){bytes/=1000;i++;}
+            return $"{bytes:0.##} {units[i]}";
+        }
+        long total=Received;
+        var speed=Size(elapsed.TotalSeconds>0 ? total/elapsed.TotalSeconds : 0);
+        var time=$"{(long)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+        return Ui.English ? $"Received {Size(total)}   •   Avg {speed}/s   •   {time}"
+                          : $"Получено {Size(total)}   •   Средняя {speed}/с   •   {time}";
     }
 
     public Action<string,string>? Event {get;set;}

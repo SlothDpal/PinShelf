@@ -18,6 +18,12 @@ sealed partial class MainForm
             var choose=ButtonFor(Ui.T("Другая папка…"));
             var remove=ButtonFor(Ui.T("Забыть прогресс"));
             bar.Controls.AddRange(new[]{run,fresh,choose,remove});
+            using var tips=new ToolTip();
+            SetTips(tips,
+                (run,"Продолжить выбранную загрузку с учётом прогресса.","Resume the selected download using saved progress."),
+                (fresh,"Перенести ссылку и папку в главное окно без запуска.","Fill in the URL and folder without starting a download."),
+                (choose,"Посмотреть историю другой папки.","View another folder’s history."),
+                (remove,"Удалить прогресс задания, сохранив изображения.","Forget this job’s progress and keep the images."));
             window.Controls.AddRange(new Control[]{list,label,bar});
             ListViewItem? Selected()=>list.SelectedItems.Count==0?null:list.SelectedItems[0];
             bool Ready()=>Directory.Exists(root) && (File.Exists(Path.Combine(root,"pinshelf.db")) || Directory.EnumerateFiles(root,"PinShelf-*.json").Any());
