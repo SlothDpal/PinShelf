@@ -6,6 +6,19 @@ foreach(string value in new[]{"0,5","0.5"})
 foreach(string value in new[]{"-1","3600.1","0,5.1",""})
     if(Downloader.TryDelay(value,out _)) throw new Exception(value);
 Console.WriteLine("Delay OK");
+var languageFile=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".txt");
+try {
+    Ui.Load(languageFile);
+    if(Ui.English || Ui.T("Скачать")!="Скачать") throw new Exception("Default language");
+    Ui.Select(true,languageFile);
+    Ui.Load(languageFile);
+    if(Ui.T("Скачать")!="Download" || Ui.Outcome("Достигнут лимит • исходник не сохранён")!="Limit reached • original not saved")
+        throw new Exception("English translation");
+    Ui.Select(false,languageFile);
+    Ui.Load(languageFile);
+    if(Ui.English || File.ReadAllText(languageFile)!="ru") throw new Exception("Russian preference");
+    Console.WriteLine("RU/EN OK");
+} finally {File.Delete(languageFile);}
 var dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"PinShelf-test-"+Guid.NewGuid())).FullName;
 File.WriteAllBytes(Path.Combine(dir,"0040 (1).jpg"),Mock.data);
 var job=new Downloader{Paused=true,Delay=0};

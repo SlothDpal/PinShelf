@@ -18,7 +18,7 @@ static class Duplicates
         void Error(string path)
         {
             errors++;
-            if(errors<=20) emit("Ошибка","Недоступно • "+Path.GetRelativePath(root,path),path);
+            if(errors<=20) emit("Ошибка",Ui.T("Недоступно • ")+Path.GetRelativePath(root,path),path);
         }
         while(dirs.TryPop(out string? dir))
         {
@@ -34,12 +34,12 @@ static class Duplicates
                     if(size==0) continue;
                     if(!sizes.TryGetValue(size,out var files)) sizes[size]=files=new();
                     files.Add(f.FullName);
-                    if(++total%250==0) progress($"Найдено изображений • {total}");
+                    if(++total%250==0) progress((Ui.English ? $"Images found • {total}" : $"Найдено изображений • {total}"));
                 }
             } catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){Error(dir);}
         }
         int candidates=sizes.Values.Where(g=>g.Count>1).Sum(g=>g.Count);
-        emit("Найдено",$"{total} файлов • {candidates} с совпадением размера",null);
+        emit("Найдено",(Ui.English ? $"{total} files • {candidates} with matching sizes" : $"{total} файлов • {candidates} с совпадением размера"),null);
         long lastUpdate=0;
         foreach(var pair in sizes)
         {
@@ -58,7 +58,7 @@ static class Duplicates
                 } catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){Error(path);}
                 checkedFiles++;
                 if(Environment.TickCount64-lastUpdate>150){
-                    progress($"Сравнение {checkedFiles} из {candidates}   •   Копий {duplicates}");
+                    progress((Ui.English ? $"Comparing {checkedFiles} of {candidates}   •   Duplicates {duplicates}" : $"Сравнение {checkedFiles} из {candidates}   •   Копий {duplicates}"));
                     lastUpdate=Environment.TickCount64;
                 }
             }
@@ -68,14 +68,14 @@ static class Duplicates
                 found?.Invoke(matches.OrderBy(File.GetLastWriteTimeUtc).ThenBy(x=>x).ToArray(),digest);
                 duplicates+=matches.Count-1;
                 bytes+=pair.Key*(matches.Count-1);
-                emit($"Группа {++groups}",$"{matches.Count} файла • по {pair.Key:N0} Б",null);
+                emit((Ui.English ? $"Group {++groups}" : $"Группа {++groups}"),(Ui.English ? $"{matches.Count} files • {pair.Key:N0} bytes each" : $"{matches.Count} файла • по {pair.Key:N0} Б"),null);
                 foreach(var file in matches.OrderBy(x=>x))
                     emit("Совпадение",Path.GetRelativePath(root,file),file);
             }
         }
         if(errors==0)
             await new Checksums(root,db).Load(ct,progress:progress,verified:verified);
-        return $"Файлов {total}  •  Групп {groups}  •  Копий {duplicates}  •  {bytes/1048576d:N2} МБ  •  Ошибок {errors}";
+        return (Ui.English ? $"Files {total}  •  Groups {groups}  •  Duplicates {duplicates}  •  {bytes/1048576d:N2} MB  •  Errors {errors}" : $"Файлов {total}  •  Групп {groups}  •  Копий {duplicates}  •  {bytes/1048576d:N2} МБ  •  Ошибок {errors}");
     }
 }
 

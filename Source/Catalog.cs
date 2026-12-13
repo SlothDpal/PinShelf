@@ -14,7 +14,7 @@ sealed partial class Catalog : IDisposable
     public void Dispose(){if(db!=IntPtr.Zero){sqlite3_close(db);db=IntPtr.Zero;}}
     static string Q(string value)
     {
-        if(value.Contains('\0')) throw new InvalidDataException("Недопустимый символ в данных.");
+        if(value.Contains('\0')) throw new InvalidDataException(Ui.T("Недопустимый символ в данных."));
         return "'"+value.Replace("'","''")+"'";
     }
     public List<string[]> Query(string sql)
@@ -45,9 +45,9 @@ sealed partial class Catalog : IDisposable
     public Catalog(string root,bool readOnly=false)
     {
         string file=Path.Combine(root,"pinshelf.db");
-        if(File.Exists(file) && File.GetAttributes(file).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("Ссылка вместо базы.");
+        if(File.Exists(file) && File.GetAttributes(file).HasFlag(FileAttributes.ReparsePoint)) throw new IOException(Ui.T("Ссылка вместо базы."));
         try {
-            if((readOnly?sqlite3_open_v2(file,out db,1,IntPtr.Zero):sqlite3_open16(file,out db))!=0) throw new IOException("Не удалось открыть "+file);
+            if((readOnly?sqlite3_open_v2(file,out db,1,IntPtr.Zero):sqlite3_open16(file,out db))!=0) throw new IOException(Ui.T("Не удалось открыть ")+file);
             Query("PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL;");
             var version=Scalar("PRAGMA user_version");
             if(!readOnly && version=="0" && Scalar("SELECT count(*) FROM sqlite_master")=="0")
@@ -65,15 +65,15 @@ sealed partial class Catalog : IDisposable
                 PRAGMA user_version=2;
                 COMMIT;
                 """);
-            if(Scalar("PRAGMA application_id")!="1347635270") throw new IOException("Неизвестный формат pinshelf.db.");
+            if(Scalar("PRAGMA application_id")!="1347635270") throw new IOException(Ui.T("Неизвестный формат pinshelf.db."));
             int schema=int.Parse(Scalar("PRAGMA user_version"));
-            if(schema>CurrentVersion) throw new IOException($"База версии {schema} создана более новой версией PinShelf. Обновите программу.");
-            if(schema<1) throw new IOException("Неизвестная версия pinshelf.db.");
+            if(schema>CurrentVersion) throw new IOException((Ui.English ? $"Database version {schema} requires a newer version of PinShelf. Please update the app." : $"База версии {schema} создана более новой версией PinShelf. Обновите программу."));
+            if(schema<1) throw new IOException(Ui.T("Неизвестная версия pinshelf.db."));
             if(schema<CurrentVersion){
                 if(readOnly){
                     Dispose();
                     using(var upgrade=new Catalog(root)){}
-                    if(sqlite3_open_v2(file,out db,1,IntPtr.Zero)!=0) throw new IOException("Не удалось открыть "+file);
+                    if(sqlite3_open_v2(file,out db,1,IntPtr.Zero)!=0) throw new IOException(Ui.T("Не удалось открыть ")+file);
                     Query("PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;");
                 } else Upgrade(file);
             }

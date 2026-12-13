@@ -8,9 +8,9 @@ sealed partial class Catalog
     public void Export(string target)
     {
         if(!string.Equals(Path.GetExtension(target),".txt",StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Для экспорта выберите файл .txt");
+            throw new IOException(Ui.T("Для экспорта выберите файл .txt"));
         if(File.Exists(target) && File.ReadLines(target).FirstOrDefault()!=Checksums.Header)
-            throw new IOException("Выберите другое имя. Этот файл не является таблицей PinShelf.");
+            throw new IOException(Ui.T("Выберите другое имя. Этот файл не является таблицей PinShelf."));
         string tmp=target+"."+Guid.NewGuid().ToString("N")+".tmp";
         try {
             using(var output=new StreamWriter(tmp)){
@@ -60,11 +60,11 @@ sealed class Checksums(string root,Catalog db)
                 string hash=fresh??await Hash(f,ct);
                 f.Refresh();
                 if(!f.Exists || f.Length!=size || f.LastWriteTimeUtc.Ticks!=ticks)
-                    throw new IOException("Файл изменился во время проверки: "+f.Name);
+                    throw new IOException(Ui.T("Файл изменился во время проверки: ")+f.Name);
                 updates.Add((f.Name,hash,size,ticks));
             }
             Count++;
-            if(Count%250==0) progress?.Invoke($"Проверено {Count} • Из SQLite {Reused}");
+            if(Count%250==0) progress?.Invoke((Ui.English ? $"Checked {Count} • From SQLite {Reused}" : $"Проверено {Count} • Из SQLite {Reused}"));
         }
         ct.ThrowIfCancellationRequested();
         void Apply()

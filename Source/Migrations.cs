@@ -23,22 +23,22 @@ sealed partial class Catalog
         using var source=new Catalog();
         using var copy=new Catalog();
         if(sqlite3_open_v2(file,out source.db,1,IntPtr.Zero)!=0 || sqlite3_open16(path,out copy.db)!=0)
-            throw new IOException("Не удалось создать резервную копию "+path);
+            throw new IOException(Ui.T("Не удалось создать резервную копию ")+path);
         var handle=sqlite3_backup_init(copy.db,"main",source.db,"main");
-        if(handle==IntPtr.Zero) throw new IOException("Не удалось начать резервное копирование.");
+        if(handle==IntPtr.Zero) throw new IOException(Ui.T("Не удалось начать резервное копирование."));
         int result=sqlite3_backup_step(handle,-1);
         int finish=sqlite3_backup_finish(handle);
         if(finish!=0 || result!=101)
-            throw new IOException($"Ошибка копирования {result}/{finish}: {Marshal.PtrToStringUTF8(sqlite3_errmsg(copy.db))} {path}");
+            throw new IOException((Ui.English ? $"Backup error {result}/{finish}: {Marshal.PtrToStringUTF8(sqlite3_errmsg(copy.db))} {path}" : $"Ошибка копирования {result}/{finish}: {Marshal.PtrToStringUTF8(sqlite3_errmsg(copy.db))} {path}"));
         copy.Query("PRAGMA trusted_schema=OFF");
         copy.VerifyIntegrity();
-        if(copy.Scalar("PRAGMA user_version")!=version.ToString()) throw new IOException("Неверная версия резервной копии.");
+        if(copy.Scalar("PRAGMA user_version")!=version.ToString()) throw new IOException(Ui.T("Неверная версия резервной копии."));
     }
 
     Catalog(){}
     void VerifyIntegrity()
     {
-        if(Scalar("PRAGMA integrity_check")!="ok") throw new IOException("Нарушена целостность базы PinShelf.");
+        if(Scalar("PRAGMA integrity_check")!="ok") throw new IOException(Ui.T("Нарушена целостность базы PinShelf."));
     }
 
     void Upgrade(string file)
@@ -46,7 +46,7 @@ sealed partial class Catalog
         Transaction(()=>{
             int version=int.Parse(Scalar("PRAGMA user_version"));
             if(version==CurrentVersion) return;
-            if(version<1 || version>CurrentVersion) throw new IOException("Неизвестная версия базы.");
+            if(version<1 || version>CurrentVersion) throw new IOException(Ui.T("Неизвестная версия базы."));
             Backup(file,version);
             while(version<CurrentVersion){
                 switch(version){
@@ -54,7 +54,7 @@ sealed partial class Catalog
                         Query("CREATE TABLE IF NOT EXISTS preferences(id INTEGER PRIMARY KEY CHECK(id=1),body TEXT NOT NULL)");
                         Query("SELECT id,body FROM preferences LIMIT 0");
                         break;
-                    default: throw new IOException("Нет миграции для версии "+version);
+                    default: throw new IOException(Ui.T("Нет миграции для версии ")+version);
                 }
                 Query($"PRAGMA user_version={++version}");
             }

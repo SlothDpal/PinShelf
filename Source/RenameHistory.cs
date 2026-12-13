@@ -23,7 +23,7 @@ static class RenameHistory
             var bytes=File.ReadAllBytes(path);
             JsonObject? json;
             try { json=JsonNode.Parse(File.ReadAllText(path)) as JsonObject; }
-            catch(JsonException ex){throw new IOException("Повреждён файл прогресса "+path,ex);}
+            catch(JsonException ex){throw new IOException(Ui.T("Повреждён файл прогресса ")+path,ex);}
             if(json==null || !json.ContainsKey("Url") || !json.ContainsKey("Done") || !json.ContainsKey("Next")) continue;
             if(json[nameof(Checkpoint.Renumbered)]?.GetValue<bool>()==true) continue;
             json[nameof(Checkpoint.Renumbered)]=true;

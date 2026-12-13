@@ -8,7 +8,7 @@ sealed partial class MainForm
     readonly Label stats=new(){
         Dock=DockStyle.Top,Height=46,BackColor=Color.FromArgb(29,43,65),
         ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft,Padding=new Padding(12,0,0,0),
-        Text="Журнал загрузки",Font=new Font("Segoe UI",10,FontStyle.Bold)
+        Text=Ui.T("Журнал загрузки"),Font=new Font("Segoe UI",10,FontStyle.Bold)
     };
     readonly Button scanButton=new(){Text="Найти копии"};
     bool scanning;
@@ -16,7 +16,7 @@ sealed partial class MainForm
     {
         if(active!=null) return;
         string root=folder.Text.Trim();
-        if(!Directory.Exists(root)){MessageBox.Show(this,"Выберите существующую папку.");return;}
+        if(!Directory.Exists(root)){MessageBox.Show(this,Ui.T("Выберите существующую папку."));return;}
         active=new CancellationTokenSource();
         var token=active.Token;
         resetCleanup();
@@ -25,22 +25,22 @@ sealed partial class MainForm
         last=root;
         scanButton.Enabled=go.Enabled=resume.Enabled=false;
         cancel.Enabled=true;
-        status.Text="Проверяю папку и подпапки. Двойной щелчок по совпадению покажет файл в Проводнике.";
-        stats.Text="Ищу изображения…";
+        status.Text=Ui.T("Проверяю папку и подпапки. Двойной щелчок по совпадению покажет файл в Проводнике.");
+        stats.Text=Ui.T("Ищу изображения…");
         Journal("Проверка",root);
         IProgress<(string Kind,string Detail,string? Path)> events=new Progress<(string Kind,string Detail,string? Path)>(e=>Journal(e.Kind,e.Detail,e.Path));
         IProgress<string> progress=new Progress<string>(s=>stats.Text=s);
         try {
             var result=await Task.Run(()=>Duplicates.Scan(root,(k,d,p)=>events.Report((k,d,p)),progress.Report,token,(files,hash)=>groups.Add((files,hash))));
             stats.Text=result;
-            status.Text=result+"\nДвойной щелчок по совпадению откроет его в Проводнике.";
+            status.Text=result+Ui.T("\nДвойной щелчок по совпадению откроет его в Проводнике.");
             Journal("Готово",result);
             if(root==folder.Text.Trim() && groups.Count>0 && !token.IsCancellationRequested){
                 copies=groups;
                 cleanup.Enabled=true;
-                status.Text=result+"\nНажмите «Очистить копии…», чтобы выбрать файлы.";
+                status.Text=result+Ui.T("\nНажмите «Очистить копии…», чтобы выбрать файлы.");
             }
-        } catch(OperationCanceledException){Journal("Остановлено","Проверка прервана");status.Text=stats.Text="Проверка остановлена";}
+        } catch(OperationCanceledException){Journal("Остановлено",Ui.T("Проверка прервана"));status.Text=stats.Text=Ui.T("Проверка остановлена");}
           catch(Exception ex){Journal("Ошибка",ex.Message);status.Text=stats.Text=ex.Message;}
         finally {
             scanning=false;
@@ -66,7 +66,7 @@ sealed partial class MainForm
         panel.Controls.Add(history);
         panel.Controls.Add(stats);
         Controls.Add(panel);
-        Journal("Готово","Здесь появятся события загрузки");
+        Journal("Готово",Ui.T("Здесь появятся события загрузки"));
     }
 
     void Journal(string kind,string detail,string? path=null)
@@ -83,7 +83,7 @@ sealed partial class MainForm
         var row=new ListViewItem(DateTime.Now.ToString("HH:mm:ss")){
             UseItemStyleForSubItems=false,ForeColor=Color.SlateGray,Tag=path,ToolTipText=path??detail
         };
-        row.SubItems.Add(kind,color,Color.White,history.Font);
+        row.SubItems.Add(Ui.T(kind),color,Color.White,history.Font);
         row.SubItems.Add(detail,Color.FromArgb(28,43,65),Color.White,history.Font);
         history.Items.Add(row);
         if(!scanning && history.Items.Count>500) history.Items.RemoveAt(0);

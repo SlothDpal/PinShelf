@@ -19,7 +19,7 @@ sealed class Chromium(Browser browser) : IBrowser
         string relative=browser==Browser.Chrome ? @"Google\Chrome\Application\chrome.exe" : @"Microsoft\Edge\Application\msedge.exe";
         string exe=new[]{"ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"}
             .Select(k=>Path.Combine(Environment.GetEnvironmentVariable(k)??"",relative))
-            .FirstOrDefault(File.Exists) ?? throw new Exception($"{browser} не найден.");
+            .FirstOrDefault(File.Exists) ?? throw new Exception((Ui.English ? $"{browser} was not found." : $"{browser} не найден."));
         string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "PinShelf",(test?"Test":"")+browser);
         Directory.CreateDirectory(profile);
@@ -57,7 +57,7 @@ sealed class Chromium(Browser browser) : IBrowser
             } catch(IOException) when(socket.State==WebSocketState.None) { }
               catch(HttpRequestException) { }
         }
-        throw new Exception($"Закройте окно {browser}, запущенное PinShelf, и повторите.");
+        throw new Exception((Ui.English ? $"Close the {browser} window opened by PinShelf and try again." : $"Закройте окно {browser}, запущенное PinShelf, и повторите."));
     }
 
     JsonElement Call(string method,object args)
@@ -74,7 +74,7 @@ sealed class Chromium(Browser browser) : IBrowser
             WebSocketReceiveResult part;
             do {
                 part=socket.ReceiveAsync(new ArraySegment<byte>(buffer),ct).GetAwaiter().GetResult();
-                if(part.MessageType==WebSocketMessageType.Close) throw new IOException("Окно браузера закрыто.");
+                if(part.MessageType==WebSocketMessageType.Close) throw new IOException(Ui.T("Окно браузера закрыто."));
                 data.Write(buffer,0,part.Count);
             } while(!part.EndOfMessage);
             var reply=JsonSerializer.Deserialize<JsonElement>(data.ToArray());

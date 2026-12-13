@@ -6,7 +6,7 @@ static class Ordering
     public static void EnsureReady(string root)
     {
         if(Directory.EnumerateFiles(root,"PinShelf-*.pending.tsv").Any())
-            throw new IOException("Обнаружена незавершённая перенумерация. Проверьте карту *.pending.tsv перед дальнейшими изменениями.");
+            throw new IOException(Ui.T("Обнаружена незавершённая перенумерация. Проверьте карту *.pending.tsv перед дальнейшими изменениями."));
     }
 
     public static Row[] Plan(string root)
@@ -22,7 +22,7 @@ static class Ordering
     {
         using var guard=Checksums.Lock(root);
 
-        if(!Plan(root).SequenceEqual(plan)) throw new IOException("Состав папки изменился. Повторите проверку.");
+        if(!Plan(root).SequenceEqual(plan)) throw new IOException(Ui.T("Состав папки изменился. Повторите проверку."));
         using var db=new Catalog(root);
         db.Import(root);
         var index=new Checksums(root,db);
@@ -38,7 +38,7 @@ static class Ordering
             try
             {
 
-                progress("Переименовываю файлы…");
+                progress(Ui.T("Переименовываю файлы…"));
                 for(;staged<changes.Length;staged++)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -50,7 +50,7 @@ static class Ordering
                     File.Move(P(Temp(finished)),P(changes[finished].New));
                 }
                 ct.ThrowIfCancellationRequested();
-                progress("Пересчитываю SHA-256 и обновляю базу…");
+                progress(Ui.T("Пересчитываю SHA-256 и обновляю базу…"));
                 await index.Load(ct,true,progress,id,changes);
             }
             catch
@@ -61,13 +61,13 @@ static class Ordering
                     for(int i=staged-1;i>=0;i--) File.Move(P(Temp(i)),P(changes[i].Old));
                     File.Delete(map);
                 }
-                catch(Exception e){throw new IOException("Не удалось вернуть все имена. Карта восстановления — "+map,e);}
+                catch(Exception e){throw new IOException(Ui.T("Не удалось вернуть все имена. Карта восстановления — ")+map,e);}
                 throw;
             }
 
         }
         if(changes.Length>0) File.Delete(map);
         else await index.Load(ct,true,progress);
-        return $"Переименовано {changes.Length} • Проверено {index.Count} • SQLite обновлена";
+        return (Ui.English ? $"Renamed {changes.Length} • Checked {index.Count} • SQLite updated" : $"Переименовано {changes.Length} • Проверено {index.Count} • SQLite обновлена");
     }
 }

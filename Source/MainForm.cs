@@ -6,6 +6,7 @@ sealed partial class MainForm : Form
     static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        Ui.Load();
         using var form=new MainForm();
         if(args.Length>=2 && args[0]=="--test")
         {
@@ -56,7 +57,7 @@ sealed partial class MainForm : Form
             next.Save(loadedFolder);
             saved=next;
             dirty=false;
-        } catch(Exception e){status.Text="Не удалось сохранить настройки. "+e.Message;}
+        } catch(Exception e){status.Text=Ui.T("Не удалось сохранить настройки. ")+e.Message;}
     }
 
     bool SwitchFolder(bool reload=false)
@@ -81,13 +82,13 @@ sealed partial class MainForm : Form
             conflict.SelectedIndex=saved.Conflict;
             limit.Value=saved.Limit;
             if(error!=null){
-                status.Text="Не удалось прочитать настройки. "+error.Message;
+                status.Text=Ui.T("Не удалось прочитать настройки. ")+error.Message;
                 return false;
             }
             loadFailed=false;
             FolderPreference.Write(Preferences.Pointer,root);
             if(Visible && !IsDisposed) BeginInvoke(new Action(()=>ReviewLegacy(root)));
-        } catch(Exception e){status.Text="Настройки папки. "+e.Message;return !loadFailed;}
+        } catch(Exception e){status.Text=Ui.T("Настройки папки. ")+e.Message;return !loadFailed;}
         finally {applying=false;}
         return true;
     }
@@ -115,7 +116,7 @@ sealed partial class MainForm : Form
         var filesHelp=new LinkLabel{Text="Папки и файлы"};
         Place(filesHelp,169,38,145,24);
         filesHelp.LinkClicked+=(_,_)=>MessageBox.Show(this,
-            """
+            Ui.T("""
             У каждой папки свои настройки. Со штампом времени каждая
             новая загрузка получает подпапку со своей историей.
             Для переноса закройте PinShelf и скопируйте всю папку с pinshelf.db.
@@ -131,9 +132,9 @@ sealed partial class MainForm : Form
             «Упорядочить файлы…» покажет новые имена до переименования.
             «Рескан» проверяет файлы без подпапок.
             «Экспорт SHA-256…» сохраняет текущий список контрольных сумм.
-            ""","PinShelf — папки и файлы");
+            """),Ui.T("PinShelf — папки и файлы"));
         help.LinkClicked+=(_,_)=>MessageBox.Show(this,
-            """
+            Ui.T("""
             1. Нажмите «Выбрать…» и укажите папку для картинок.
             2. Выберите установленный браузер.
             3. Скопируйте ссылку на поиск Pinterest или пин (можно pin.it).
@@ -149,13 +150,12 @@ sealed partial class MainForm : Form
             После проверки в браузере нажмите «Продолжить», если стоит пауза.
             После остановки выберите «История загрузок…» → задание → «Возобновить».
             Если задания нет, нажмите «Другая папка…» и укажите папку с картинками.
-            ""","PinShelf — как скачать картинки");
+            """),Ui.T("PinShelf — как скачать картинки"));
         Place(new Label{Text="Браузер"},327,26,81);
         browser.Items.AddRange(new object[]{"Mozilla Firefox","Google Chrome","Microsoft Edge"});
         browser.SelectedIndex=0;
-        Place(browser,410,22,222);
+        Place(browser,410,22,144);
         Place(new Label{Text="Ссылка на поиск Pinterest, пин или картинку"},26,70,570);
-        url.PlaceholderText="https://ru.pinterest.com/search/pins/?q=…";
         Place(url,28,98,480);
         var paste=new Button{Text="Вставить"};
         Place(paste,516,95,116,32);
@@ -193,9 +193,9 @@ sealed partial class MainForm : Form
         pause.Click+=(_,_)=>{
             if(running==null) return;
             running.Paused=!running.Paused;
-            pause.Text=running.Paused?"Продолжить":"Пауза";
+            pause.Text=running.Paused?Ui.T("Продолжить"):Ui.T("Пауза");
             Journal(running.Paused?"Пауза":"Продолжение",running.Summary);
-            status.Text=running.Paused?"Пауза после текущего запроса. "+running.Summary:"Продолжаю…";
+            status.Text=running.Paused?Ui.T("Пауза после текущего запроса. ")+running.Summary:Ui.T("Продолжаю…");
         };
         var open=new Button{Text="Открыть папку"};
         Place(open,470,410,162,40);
@@ -205,7 +205,7 @@ sealed partial class MainForm : Form
                 try { Process.Start(new ProcessStartInfo(target){UseShellExecute=true}); }
                 catch(Exception ex){status.Text=ex.Message;}
             }
-            else status.Text="Папка не найдена. Проверьте выбранный путь.";
+            else status.Text=Ui.T("Папка не найдена. Проверьте выбранный путь.");
         };
         Place(order,28,464,184,36);
         var rescan=new Button{Text="Рескан"};
@@ -222,6 +222,44 @@ sealed partial class MainForm : Form
         Place(clear,476,464,156,36);
         clear.Click+=(_,_)=>{history.Items.Clear();previous="";};
         Place(status,26,514,605,90);
+        var language=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName="Язык / Language"};
+        language.Items.AddRange(new object[]{"RU","EN"});
+        language.SelectedIndex=Ui.English?1:0;
+        Place(language,562,22,70);
+        scanButton.EnabledChanged+=(_,_)=>language.Enabled=scanButton.Enabled;
+
+        var captions=Controls.Cast<Control>().Where(c=>c is ButtonBase or Label && c!=status)
+            .Select(c=>(Control:c,Caption:c.Text)).ToArray();
+        var modes=conflict.Items.Cast<string>().ToArray();
+        var headers=history.Columns.Cast<ColumnHeader>().Select(c=>c.Text).ToArray();
+        var welcome=history.Items[0];
+        void ApplyLanguage()
+        {
+            foreach(var item in captions) item.Control.Text=Ui.T(item.Caption);
+            for(int i=0;i<headers.Length;i++) history.Columns[i].Text=Ui.T(headers[i]);
+            applying=true;
+            try {
+                for(int i=0;i<modes.Length;i++) conflict.Items[i]=Ui.T(modes[i]);
+            } finally {applying=false;}
+            if(history.Items.Count==1 && history.Items[0]==welcome)
+            {
+                welcome.SubItems[1].Text=Ui.T("Готово");
+                welcome.ToolTipText=welcome.SubItems[2].Text=Ui.T("Здесь появятся события загрузки");
+            }
+            stats.Text=Ui.T("Журнал загрузки");
+            status.Text=Ui.T("Для входа в Pinterest откроется отдельное окно браузера.");
+            url.PlaceholderText=Ui.English?"https://www.pinterest.com/search/pins/?q=…":"https://ru.pinterest.com/search/pins/?q=…";
+        }
+        ApplyLanguage();
+        language.SelectionChangeCommitted+=(_,_)=>{
+            try {
+                Ui.Select(language.SelectedIndex==1);
+                ApplyLanguage();
+            } catch(Exception error) {
+                language.SelectedIndex=Ui.English?1:0;
+                status.Text=Ui.T("Не удалось сохранить настройки. ")+error.Message;
+            }
+        };
         folder.Text=Preferences.StartupFolder();
         SwitchFolder();
         void Changed(object? sender,EventArgs args){
@@ -250,12 +288,12 @@ sealed partial class MainForm : Form
     {
         if(active!=null) return;
         if(!SwitchFolder()){
-            if(!Path.IsPathFullyQualified(folder.Text.Trim())) status.Text="Укажите полный путь к папке.";
+            if(!Path.IsPathFullyQualified(folder.Text.Trim())) status.Text=Ui.T("Укажите полный путь к папке.");
             return;
         }
         if(!Downloader.TryDelay(delay.Text,out var seconds))
         {
-            MessageBox.Show(this,"Введите задержку от 0 до 3600 секунд, например 0,5.","PinShelf");
+            MessageBox.Show(this,Ui.T("Введите задержку от 0 до 3600 секунд, например 0,5."),"PinShelf");
             delay.Focus();
             delay.SelectAll();
             return;
@@ -265,13 +303,13 @@ sealed partial class MainForm : Form
         job.Event=(kind,detail)=>BeginInvoke(new Action(()=>{if(running==job) Journal(kind,detail);}));
         job.OnPause=reason=>BeginInvoke(new Action(()=>{
             if(running!=job || !job.Paused) return;
-            pause.Text="Продолжить";
+            pause.Text=Ui.T("Продолжить");
             status.Text=reason;
             Journal("Пауза",reason);
         }));
         try {
             var address=Downloader.Parse(url.Text);
-            if(!Path.IsPathFullyQualified(folder.Text)) throw new ArgumentException("Укажите полный путь к папке.");
+            if(!Path.IsPathFullyQualified(folder.Text)) throw new ArgumentException(Ui.T("Укажите полный путь к папке."));
             Directory.CreateDirectory(loadedFolder);
             SavePreferences(force:true);
             string dir=checkpoint==null ? Storage.Destination(loadedFolder,timestamp.Checked) : loadedFolder;
@@ -284,7 +322,7 @@ sealed partial class MainForm : Form
             resetCleanup();
             scanButton.Enabled=delay.Enabled=resume.Enabled=limit.Enabled=browser.Enabled=conflict.Enabled=timestamp.Enabled=go.Enabled=false;
             pause.Enabled=cancel.Enabled=true;
-            status.Text="Начинаю загрузку…";
+            status.Text=Ui.T("Начинаю загрузку…");
             Journal(checkpoint==null?"Старт":"Продолжение",address.AbsoluteUri);
             stats.Text=job.Summary;
             IProgress<string> progress=new Progress<string>(s=>{
@@ -293,19 +331,19 @@ sealed partial class MainForm : Form
                 if(job.Paused) return;
                 status.Text=s;
                 if(s.StartsWith("HTTP 429")) Journal("Ожидание",s);
-                else if(s.StartsWith("Запускаю") || s.StartsWith("Проверяю")) Journal("Подготовка",s);
+                else if(s.StartsWith(Ui.T("Запускаю")) || s.StartsWith(Ui.T("Проверяю"))) Journal("Подготовка",s);
             });
             string result=await Task.Run(()=>job.Run(address,dir,max,progress.Report,token,mode:mode,choice:choice));
             status.Text=result+"   •   "+job.Summary;
             Journal("Завершено",result);
-        } catch(OperationCanceledException) when(active?.IsCancellationRequested==true) {Journal("Остановлено",job.Summary);status.Text="Остановлено   •   "+job.Summary;}
+        } catch(OperationCanceledException) when(active?.IsCancellationRequested==true) {Journal("Остановлено",job.Summary);status.Text=Ui.T("Остановлено   •   ")+job.Summary;}
           catch(Exception ex) {Journal("Ошибка",ex.Message);status.Text=ex.Message; if(!closing) MessageBox.Show(this,ex.Message,"PinShelf");}
         finally {
             active?.Dispose();
             active=null;
             scanButton.Enabled=delay.Enabled=resume.Enabled=limit.Enabled=browser.Enabled=conflict.Enabled=timestamp.Enabled=go.Enabled=true;
             pause.Enabled=cancel.Enabled=false;
-            pause.Text="Пауза";
+            pause.Text=Ui.T("Пауза");
             stats.Text=job.Summary;
             running=null;
             if(closing) Close();

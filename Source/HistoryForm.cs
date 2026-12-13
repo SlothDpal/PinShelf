@@ -4,19 +4,19 @@ sealed partial class MainForm
     {
         if(active!=null)return;
         try {
-            using var window=new Form{Text="История загрузок",ClientSize=new Size(930,480),Font=Font,StartPosition=FormStartPosition.CenterParent};
+            using var window=new Form{Text=Ui.T("История загрузок"),ClientSize=new Size(930,480),Font=Font,StartPosition=FormStartPosition.CenterParent};
             var list=new ListView{Dock=DockStyle.Fill,FullRowSelect=true,View=View.Details,MultiSelect=false,HideSelection=false,ShowItemToolTips=true};
-            list.Columns.Add("Начало",155);
-            list.Columns.Add("Статус",218);
-            list.Columns.Add("Сохранено",95);
-            list.Columns.Add("Ссылка",430);
+            list.Columns.Add(Ui.T("Начало"),155);
+            list.Columns.Add(Ui.T("Статус"),218);
+            list.Columns.Add(Ui.T("Сохранено"),95);
+            list.Columns.Add(Ui.T("Ссылка"),430);
             var label=new Label{Dock=DockStyle.Top,Height=46,Padding=new Padding(8),AutoEllipsis=true};
             var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=54,Padding=new Padding(6)};
             Button ButtonFor(string name)=>new Button{Text=name,Width=170,Height=34};
-            var run=ButtonFor("Возобновить");
-            var fresh=ButtonFor("Ссылка в форму");
-            var choose=ButtonFor("Другая папка…");
-            var remove=ButtonFor("Забыть прогресс");
+            var run=ButtonFor(Ui.T("Возобновить"));
+            var fresh=ButtonFor(Ui.T("Ссылка в форму"));
+            var choose=ButtonFor(Ui.T("Другая папка…"));
+            var remove=ButtonFor(Ui.T("Забыть прогресс"));
             bar.Controls.AddRange(new[]{run,fresh,choose,remove});
             window.Controls.AddRange(new Control[]{list,label,bar});
             ListViewItem? Selected()=>list.SelectedItems.Count==0?null:list.SelectedItems[0];
@@ -25,16 +25,16 @@ sealed partial class MainForm
                 list.Items.Clear();
                 run.Enabled=fresh.Enabled=remove.Enabled=false;
                 label.Text=root;
-                if(!Ready()){ label.Text="Нет истории. Выберите папку с загрузкой.";return; }
+                if(!Ready()){ label.Text=Ui.T("Нет истории. Выберите папку с загрузкой.");return; }
                 using var guard=Checksums.Lock(root);
                 using var db=new Catalog(root);
                 db.Import(root);
                 foreach(var row in db.Query("SELECT id,started,status,url FROM jobs ORDER BY started DESC")){
                     var cp=db.Load(row[0]);
-                    list.Items.Add(new ListViewItem(new[]{row[1],row[2],cp.Count.ToString(),row[3]}){Tag=row[0],ToolTipText=row[3]});
+                    list.Items.Add(new ListViewItem(new[]{row[1],Ui.Outcome(row[2]),cp.Count.ToString(),row[3]}){Tag=row[0],ToolTipText=row[3]});
                 }
                 foreach(var row in db.Query("SELECT url FROM events WHERE kind='Запуск' AND job LIKE 'legacy-%' ORDER BY seq DESC"))
-                    list.Items.Add(new ListViewItem(new[]{"Архив","Запуск из журнала","—",row[0]}){ToolTipText=row[0]});
+                    list.Items.Add(new ListViewItem(new[]{Ui.T("Архив"),Ui.T("Запуск из журнала"),"—",row[0]}){ToolTipText=row[0]});
             }
             list.SelectedIndexChanged+=(_,_)=>{
                 fresh.Enabled=Selected()!=null;
@@ -45,7 +45,7 @@ sealed partial class MainForm
                 if(dlg.ShowDialog(window)==DialogResult.OK){root=dlg.SelectedPath;try{Populate();}catch(Exception e){MessageBox.Show(window,e.Message);}}
             };
             remove.Click+=(_,_)=>{
-                if(Selected()?.Tag is not string id || MessageBox.Show(window,"Удалить прогресс задания? Изображения и журнал источников сохранятся.","PinShelf",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                if(Selected()?.Tag is not string id || MessageBox.Show(window,Ui.T("Удалить прогресс задания? Изображения и журнал источников сохранятся."),"PinShelf",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                 try {
                     using(var guard=Checksums.Lock(root))
                     using(var db=new Catalog(root)) db.Remove(id);
@@ -61,7 +61,7 @@ sealed partial class MainForm
             if(!SwitchFolder()) return;
             url.Text=item.SubItems[3].Text;
             if(task!=null) StartDownload(task);
-        } catch(Exception e){MessageBox.Show(this,e.Message,"История");}
+        } catch(Exception e){MessageBox.Show(this,e.Message,Ui.T("История"));}
     }
 }
 

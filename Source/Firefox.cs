@@ -27,7 +27,7 @@ sealed class Firefox : IBrowser
             """);
         string exe = new[]{"ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"}
             .Select(k => Path.Combine(Environment.GetEnvironmentVariable(k) ?? "", @"Mozilla Firefox\firefox.exe"))
-            .FirstOrDefault(File.Exists) ?? throw new Exception("Firefox не найден в стандартных папках.");
+            .FirstOrDefault(File.Exists) ?? throw new Exception(Ui.T("Firefox не найден в стандартных папках."));
         var psi = new ProcessStartInfo(exe) { UseShellExecute=false, CreateNoWindow=true };
         foreach(string arg in new[]{"-no-remote","-profile",profile,"-marionette"}) psi.ArgumentList.Add(arg);
         if(test) psi.ArgumentList.Add("-headless");
@@ -36,7 +36,7 @@ sealed class Firefox : IBrowser
         for(int i=0;;i++)
         {
             token.ThrowIfCancellationRequested();
-            if(process.HasExited || i>20) throw new Exception("Не удалось подключиться к Firefox. Закройте окно Firefox программы и повторите.");
+            if(process.HasExited || i>20) throw new Exception(Ui.T("Не удалось подключиться к Firefox. Закройте окно Firefox программы и повторите."));
             try { client.Connect(IPAddress.Loopback,port); break; }
             catch(SocketException) { Thread.Sleep(250); }
         }
@@ -52,7 +52,7 @@ sealed class Firefox : IBrowser
         int length=0;
         for(int b;(b=stream.ReadByte())!=':';)
         {
-            if(b<48 || b>57 || length>2000000) throw new IOException("Соединение с Firefox прервано.");
+            if(b<48 || b>57 || length>2000000) throw new IOException(Ui.T("Соединение с Firefox прервано."));
             length=length*10+b-48;
         }
         byte[] bytes=new byte[length];

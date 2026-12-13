@@ -22,7 +22,7 @@ sealed partial class Downloader
             (u.Host=="i.pinimg.com" || (u.Host=="pin.it" && Regex.IsMatch(u.AbsolutePath,@"^/[\w-]+/?$")) ||
              (Pinterest(u) && (Pin(u)!="" || !string.IsNullOrWhiteSpace(Query(u))))))
             return new UriBuilder(u){Scheme="https",Port=-1}.Uri;
-        throw new ArgumentException("Вставьте ссылку на пин, поиск Pinterest, pin.it или i.pinimg.com.");
+        throw new ArgumentException(Ui.T("Вставьте ссылку на пин, поиск Pinterest, pin.it или i.pinimg.com."));
     }
 
     static string? Format(byte[] b)
@@ -74,7 +74,7 @@ sealed partial class Downloader
     public int Saved {get;private set;}
     int failed, skipped;
     readonly HashSet<string> seen=new();
-    public string Summary => $"Сохранено {Saved}   •   Пропущено {skipped}   •   Ошибок {failed}";
+    public string Summary => (Ui.English ? $"Saved {Saved}   •   Skipped {skipped}   •   Errors {failed}" : $"Сохранено {Saved}   •   Пропущено {skipped}   •   Ошибок {failed}");
 
     public async Task<string> Run(Uri url,string dir,int limit,Action<string> report,CancellationToken ct,bool test=false,Conflict mode=Conflict.Compare,Browser choice=Browser.Firefox)
     {
@@ -88,13 +88,13 @@ sealed partial class Downloader
         notify=report;
         path=Resume??Guid.NewGuid().ToString("N");
         state=Resume==null?new Checkpoint{Url=url.AbsoluteUri}:db.Load(path);
-        if(state.Url!=url.AbsoluteUri) throw new IOException("Ссылка не совпадает с заданием.");
+        if(state.Url!=url.AbsoluteUri) throw new IOException(Ui.T("Ссылка не совпадает с заданием."));
         db.Event(path,"Запуск","",url.AbsoluteUri);
         string outcome="Прервано";
         try {
             var result=await Execute();
             outcome=result;
-            return result;
+            return Ui.Outcome(result);
         } catch(OperationCanceledException){outcome="Остановлено";throw;}
         finally {db.Save(path,state,outcome);}
         async Task<string> Execute()
@@ -110,11 +110,11 @@ sealed partial class Downloader
         db.Save(path,state);
         if(limit>0 && count>=limit) return "Лимит уже достигнут";
         await Gate(ct);
-        report("Проверяю индекс SQLite…");
+        report(Ui.T("Проверяю индекс SQLite…"));
         var index=new Checksums(dir,db);
         await index.Load(ct,progress:report);
 
-        Event?.Invoke("SHA-256",$"Файлов {index.Count} • Из SQLite {index.Reused}");
+        Event?.Invoke("SHA-256",(Ui.English ? $"Files {index.Count} • From SQLite {index.Reused}" : $"Файлов {index.Count} • Из SQLite {index.Reused}"));
         if(Resume!=null && state.Renumbered)
         {
             next=Math.Max(next,index.Count+1);
@@ -128,7 +128,7 @@ sealed partial class Downloader
             {
                 skipped++;mainSaved|=main;
                 db.Event(path,"Уже загружено",found,image.AbsoluteUri);
-                Event?.Invoke("Копия",found+" • без загрузки");
+                Event?.Invoke("Копия",found+Ui.T(" • без загрузки"));
                 Record(image);report(Summary);return;
             }
             var result=await Fetch(image,ct);
@@ -139,7 +139,7 @@ sealed partial class Downloader
             {
                 skipped++;
                 mainSaved|=main;
-                Event?.Invoke("Копия",match??"Уже обработано");
+                Event?.Invoke("Копия",match??Ui.T("Уже обработано"));
                 db.Event(path,"Копия пропущена",match??"",image.AbsoluteUri);
                 if(match!=null)db.Remember(Key(image),digest);
                 Record(image);
@@ -174,7 +174,7 @@ sealed partial class Downloader
             report(Summary);
         }
         if(url.Host=="i.pinimg.com") { await Save(url,true); return Saved>0?"Готово":skipped>0?"Файл уже есть":"Картинка недоступна"; }
-        report($"Запускаю {choice}…");
+        report((Ui.English ? $"Starting {choice}…" : $"Запускаю {choice}…"));
         using IBrowser browser=choice==Browser.Firefox ? new Firefox() : new Chromium(choice);
         browser.Start(url.AbsoluteUri,test,ct);
         current=browser;
@@ -191,7 +191,7 @@ sealed partial class Downloader
             if(Pinterest(page) && pin=="" && query==null) { pin=Pin(page); query=Query(page); }
             if(!Pinterest(page) || (query!=null ? Query(page)!=query : pin=="" || Pin(page)!=pin))
             {
-                report("Ожидаю страницу Pinterest. Если нужно, войдите в браузере.");
+                report(Ui.T("Ожидаю страницу Pinterest. Если нужно, войдите в браузере."));
                 if(++idle>=60) {reason="Страница недоступна";break;}
                 continue;
             }
@@ -210,7 +210,7 @@ sealed partial class Downloader
             idle=before==seen.Count?idle+1:0;
             if(next>1 && idle>=7) break;
             if(idle>=60) {reason="Нет доступных карточек";break;}
-            report(idle>=3 && next==1 ? "Если Pinterest просит вход, войдите в окне браузера." : Summary+"   •   Прокручиваю…");
+            report(idle>=3 && next==1 ? Ui.T("Если Pinterest просит вход, войдите в окне браузера.") : Summary+Ui.T("   •   Прокручиваю…"));
         }
         return reason+(query==null && !mainSaved?" • исходник не сохранён":"");
     }

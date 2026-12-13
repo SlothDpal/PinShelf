@@ -12,7 +12,7 @@ sealed class Checkpoint
     public HashSet<string> Hashes {get;set;}=new();
     public DateTimeOffset Until {get;set;}
     public static Checkpoint Load(string file) =>
-        JsonSerializer.Deserialize<Checkpoint>(File.ReadAllText(file)) ?? throw new IOException("Повреждён файл прогресса.");
+        JsonSerializer.Deserialize<Checkpoint>(File.ReadAllText(file)) ?? throw new IOException(Ui.T("Повреждён файл прогресса."));
     public void Write(string file)
     {
         var temp=file+"."+Guid.NewGuid()+".tmp";
@@ -46,14 +46,14 @@ sealed partial class Downloader
             var left=state.Until-DateTimeOffset.UtcNow;
             if(left>TimeSpan.Zero)
             {
-                notify($"HTTP 429 • Ограничение запросов. Повтор через {Math.Ceiling(left.TotalSeconds):0} с");
+                notify((Ui.English ? $"HTTP 429 • Rate limit. Retrying in {Math.Ceiling(left.TotalSeconds):0} s" : $"HTTP 429 • Ограничение запросов. Повтор через {Math.Ceiling(left.TotalSeconds):0} с"));
                 await Task.Delay((int)Math.Clamp(left.TotalMilliseconds,1,1000),ct);
                 continue;
             }
             if(inspect && current!=null && current.Scan(true).GetString() is {Length:>0} reason)
             {
                 Paused=true;
-                OnPause?.Invoke(reason+" Проверьте окно браузера и нажмите «Продолжить».");
+                OnPause?.Invoke(Ui.T(reason)+Ui.T(" Проверьте окно браузера и нажмите «Продолжить»."));
                 continue;
             }
             return;

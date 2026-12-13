@@ -30,7 +30,7 @@ sealed record Preferences(string Url="",bool Timestamp=false,string Delay="0,5",
                 var p=JsonSerializer.Deserialize<Preferences>(row[0]);
                 if(p is { Url:not null,Delay:not null,Browser:>=0 and <=2,Conflict:>=0 and <=2,Limit:>=0 and <=1000000 }
                     && Downloader.TryDelay(p.Delay,out _)) return p;
-                throw new InvalidDataException("Некорректные настройки папки.");
+                throw new InvalidDataException(Ui.T("Некорректные настройки папки."));
             }
         }
         if(ReadLegacy(legacy) is {} old && SameFolder(root,old.Folder))
