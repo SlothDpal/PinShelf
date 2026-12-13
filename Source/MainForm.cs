@@ -2,6 +2,27 @@ using System.Diagnostics;
 
 sealed partial class MainForm : Form
 {
+    void ShowAbout()
+    {
+        const string project="https://github.com/SlothDpal/PinShelf";
+        var page=new TaskDialogPage {
+            Caption=Ui.English?"About PinShelf":"О программе PinShelf",
+            Heading="PinShelf "+Application.ProductVersion.Split('+')[0],
+            EnableLinks=true,
+            AllowCancel=true,
+            Text=(Ui.English
+                ? "Download images from Pinterest and find duplicate files.\n\nBuilt with OpenAI Codex."
+                : "Скачивание изображений из Pinterest и поиск дубликатов файлов.\n\nРазработано с помощью OpenAI Codex.")
+                +$"\n\n<a href=\"{project}\">SlothDpal/PinShelf · GitHub</a>"
+        };
+        page.LinkClicked+=(_,_)=>{
+            try { Process.Start(new ProcessStartInfo(project){UseShellExecute=true}); }
+            catch(Exception ex){ MessageBox.Show(ex.Message,"PinShelf"); }
+        };
+        page.Buttons.Add(TaskDialogButton.OK);
+        TaskDialog.ShowDialog(this,page);
+    }
+
     [STAThread]
     static void Main(string[] args)
     {

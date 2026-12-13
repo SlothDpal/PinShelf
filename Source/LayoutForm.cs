@@ -43,13 +43,16 @@ sealed partial class MainForm
     {
         var menu=new MenuStrip{AutoSize=false};
         var support=new ToolStripMenuItem();
-        support.DropDownItems.AddRange(new ToolStripItem[]{help,filesHelp});
+        var about=new ToolStripMenuItem();
+        about.Click+=(_,_)=>ShowAbout();
+        support.DropDownItems.AddRange(new ToolStripItem[]{help,filesHelp,new ToolStripSeparator(),about});
         menu.Items.Add(support);
         MainMenuStrip=menu;
         translations.Add(()=>{
             support.Text=Ui.English?"Help":"Справка";
             help.Text=Ui.T("Как скачать?");
             filesHelp.Text=Ui.T("Папки и файлы");
+            about.Text=Ui.English?"About":"О программе";
         });
         tabs.TabPages.AddRange(new[]{downloads,filesPage,jobsPage,database});
         foreach(TabPage page in tabs.TabPages){
