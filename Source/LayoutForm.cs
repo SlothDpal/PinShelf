@@ -46,9 +46,15 @@ sealed partial class MainForm
         var about=new ToolStripMenuItem();
         about.Click+=(_,_)=>ShowAbout();
         support.DropDownItems.AddRange(new ToolStripItem[]{help,filesHelp,new ToolStripSeparator(),about});
+        var browsers=new ToolStripMenuItem();
+        browsers.DropDownItems.Add(getFirefox);
+        getFirefox.Click+=(_,_)=>DownloadFirefox();
+        menu.Items.Add(browsers);
         menu.Items.Add(support);
         MainMenuStrip=menu;
         translations.Add(()=>{
+            browsers.Text=Ui.English?"Browser":"Браузер";
+            getFirefox.Text=Ui.English?"Download Firefox without installation…":"Скачать Firefox без установки…";
             support.Text=Ui.English?"Help":"Справка";
             help.Text=Ui.T("Как скачать?");
             filesHelp.Text=Ui.T("Папки и файлы");

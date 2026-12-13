@@ -23,8 +23,9 @@ PinShelf скачивает изображения с главной стран�
 
 1. Установите [.NET Desktop Runtime 9 для Windows x64](https://dotnet.microsoft.com/ru-ru/download/dotnet/9.0). Скачайте `PinShelf.exe` со [страницы релизов](https://github.com/SlothDpal/PinShelf/releases) и запустите его.
 2. Нажмите **Выбрать…** и укажите папку. Сделайте это до вставки ссылки, поскольку PinShelf восстановит настройки папки, включая предыдущую ссылку.
-3. Выберите установленный браузер (Firefox, Chrome или Edge), вставьте ссылку и задайте лимит. Значение `0` снимает ограничение. Для пина лимит действует только на рекомендации.
-4. Нажмите **Скачать**. Если Pinterest попросит войти, сделайте это в открывшемся окне браузера. Если загрузка приостановлена, нажмите **Продолжить**.
+3. Чтобы использовать Firefox без установки, выберите **Браузер → Скачать Firefox без установки…**. PinShelf проверит подпись Mozilla и распакует браузер в `%LOCALAPPDATA%\PinShelf\FirefoxBin`. В списке он появится как **Firefox (PinShelf)**. Этот шаг можно пропустить.
+4. Выберите установленный браузер (Firefox, Chrome, Edge или Opera), вставьте ссылку и задайте лимит. Значение `0` снимает ограничение. Для пина лимит действует только на рекомендации.
+5. Нажмите **Скачать**. Если Pinterest попросит войти, сделайте это в открывшемся окне браузера. Если загрузка приостановлена, нажмите **Продолжить**.
 
 По умолчанию интерфейс русский. Переключатель **RU / EN** в правом верхнем углу меняет язык для всех папок. PinShelf запоминает выбор.
 
@@ -57,8 +58,9 @@ PinShelf downloads images from the Pinterest home feed (`https://www.pinterest.c
 1. Install the [.NET 9 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0). Download `PinShelf.exe` from [Releases](https://github.com/SlothDpal/PinShelf/releases) and run it.
 2. Select **EN** in the upper-right corner. Russian is the default. PinShelf remembers your choice across all folders.
 3. Click **Browse…** and choose a folder before pasting a link. PinShelf restores that folder’s settings, including the previous link.
-4. Choose an installed browser (Firefox, Chrome or Edge), paste the link and set the image limit. Use `0` for unlimited downloads. For a pin, the limit applies only to recommendations.
-5. Click **Download**. If Pinterest asks you to sign in, use the browser window that opens. If the download pauses, click **Resume**.
+4. Optionally, select **Browser → Download Firefox without installation…**. PinShelf verifies the Mozilla signature and extracts **Firefox (PinShelf)** to `%LOCALAPPDATA%\PinShelf\FirefoxBin`.
+5. Choose an installed browser (Firefox, Chrome, Edge or Opera), paste the link and set the image limit. Use `0` for unlimited downloads. For a pin, the limit applies only to recommendations.
+6. Click **Download**. If Pinterest asks you to sign in, use the browser window that opens. If the download pauses, click **Resume**.
 
 ### Managing your collection
 

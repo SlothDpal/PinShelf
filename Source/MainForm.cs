@@ -54,7 +54,7 @@ sealed partial class MainForm : Form
 
     async void SwitchAccount(object? sender,EventArgs args)
     {
-        if(active!=null)return;
+        if(active!=null || browser.SelectedIndex<0)return;
         var choice=(Browser)browser.SelectedIndex;
         var instructions=Ui.English
             ? "In the Pinterest menu, sign out and sign in with another account. Close the browser window when finished."
@@ -76,6 +76,78 @@ sealed partial class MainForm : Form
     }
 
     readonly ComboBox browser=new(){DropDownStyle=ComboBoxStyle.DropDownList};
+    readonly bool[] installed=Enum.GetValues<Browser>().Select(b=>BrowserLaunch.Find(b)!=null).ToArray();
+    string NoBrowser=>Ui.English?"No browser found. Use Browser → Download Firefox without installation."
+        :"Браузер не найден. Выберите «Браузер → Скачать Firefox без установки».";
+
+    readonly ToolStripMenuItem getFirefox=new();
+    async void DownloadFirefox()
+    {
+        if(active!=null || !go.Enabled) return;
+        var prompt=Ui.English?"Download Firefox x64 from Mozilla and unpack it without installation?":
+            "Скачать Firefox x64 с сайта Mozilla и распаковать без установки?";
+        if(MessageBox.Show(this,prompt+Environment.NewLine+LocalFirefox.Folder,"PinShelf",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+        active=new CancellationTokenSource();
+        go.Enabled=browser.Enabled=scanButton.Enabled=false;
+        cancel.Enabled=true;
+        tabs.SelectedTab=downloads;
+        try {
+            status.Text=Ui.English?"Downloading Firefox…":"Скачиваю Firefox…";
+            await LocalFirefox.Download(Ui.English,new Progress<string>(s=>status.Text=s),active.Token);
+            int index=(int)Browser.FirefoxLocal;
+            installed[index]=true;
+            browser.SelectedIndex=index;
+            browser.Invalidate();
+            status.Text=Ui.English?"Firefox is ready":"Firefox готов к работе";
+        } catch(OperationCanceledException) when(active.IsCancellationRequested) {
+            status.Text=Ui.T("Остановлено");
+        } catch(Exception ex) {
+            status.Text=ex.Message;
+            if(!closing)MessageBox.Show(this,ex.Message,"PinShelf");
+        } finally {
+            active.Dispose();
+            active=null;
+            cancel.Enabled=false;
+            go.Enabled=browser.Enabled=scanButton.Enabled=true;
+            if(closing)Close();
+        }
+    }
+
+    void SetupBrowsers()
+    {
+        browser.DrawMode=DrawMode.OwnerDrawFixed;
+        browser.Items.AddRange(new object[]{"Mozilla Firefox","Google Chrome","Microsoft Edge","Opera","Firefox (PinShelf)"});
+        browser.DrawItem+=(_,e)=>{
+            e.DrawBackground();
+            bool available=e.Index>=0 && installed[e.Index];
+            string label=e.Index<0 ? (Ui.English?"No browser found":"Браузер не найден")
+                : browser.Items[e.Index]+(available?"":Ui.English?" (Not installed)":" (Не установлен)");
+            TextRenderer.DrawText(e.Graphics,label,e.Font,e.Bounds,available?e.ForeColor:SystemColors.GrayText,
+                TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+            e.DrawFocusRectangle();
+        };
+        int lastValid=BrowserLaunch.Preferred(installed,0);
+        browser.SelectedIndex=lastValid;
+        browser.SelectedIndexChanged+=(_,_)=>{
+            int i=browser.SelectedIndex;
+            if(i>=0 && installed[i]) lastValid=i;
+            else if(i!=lastValid) browser.SelectedIndex=lastValid;
+        };
+        browser.KeyDown+=(_,e)=>{
+            if(e.Modifiers!=Keys.None || e.KeyCode is not (Keys.Up or Keys.Down or Keys.Home or Keys.End))return;
+            int step=e.KeyCode is Keys.Up or Keys.End ? -1 : 1;
+            int start=e.KeyCode switch { Keys.Home=>0, Keys.End=>installed.Length-1, _=>lastValid+step };
+            for(int i=start;i>=0 && i<installed.Length;i+=step)
+                if(installed[i]) {browser.SelectedIndex=i;break;}
+            e.SuppressKeyPress=true;
+        };
+        account.Enabled=lastValid>=0;
+        getFirefox.Enabled=!installed[(int)Browser.FirefoxLocal];
+        go.EnabledChanged+=(_,_)=>{
+            account.Enabled=go.Enabled && lastValid>=0;
+            getFirefox.Enabled=go.Enabled && !installed[(int)Browser.FirefoxLocal];
+        };
+    }
     readonly ComboBox conflict=new(){DropDownStyle=ComboBoxStyle.DropDownList};
     readonly CheckBox timestamp=new(){Text="Создавать в папке подпапку со штампом времени", Checked=false};
     readonly NumericUpDown limit=new(){Maximum=1000000,ThousandsSeparator=true};
@@ -96,7 +168,7 @@ sealed partial class MainForm : Form
 
     Preferences CurrentPreferences()=>new(url.Text.Trim(),timestamp.Checked,
         Downloader.TryDelay(delay.Text,out _)?delay.Text.Trim():saved.Delay,
-        browser.SelectedIndex,conflict.SelectedIndex,(int)limit.Value);
+        browser.SelectedIndex<0?saved.Browser:browser.SelectedIndex,conflict.SelectedIndex,(int)limit.Value);
 
     void SavePreferences(bool force=false)
     {
@@ -129,7 +201,7 @@ sealed partial class MainForm : Form
             url.Text=saved.Url;
             timestamp.Checked=saved.Timestamp;
             delay.Text=saved.Delay;
-            browser.SelectedIndex=saved.Browser;
+            browser.SelectedIndex=BrowserLaunch.Preferred(installed,saved.Browser);
             conflict.SelectedIndex=saved.Conflict;
             limit.Value=saved.Limit;
             if(error!=null){
@@ -191,9 +263,7 @@ sealed partial class MainForm : Form
             Если задания нет, нажмите «Выбрать…» и укажите папку с картинками.
             """),Ui.T("PinShelf — как скачать картинки"));
         account.Click+=SwitchAccount;
-        go.EnabledChanged+=(_,_)=>account.Enabled=go.Enabled;
-        browser.Items.AddRange(new object[]{"Mozilla Firefox","Google Chrome","Microsoft Edge"});
-        browser.SelectedIndex=0;
+        SetupBrowsers();
         var paste=new Button{Text="Вставить"};
         paste.Click+=(_,_)=>{if(Clipboard.ContainsText()) url.Text=Clipboard.GetText().Trim();};
         var browse=new Button{Text="Выбрать…"};
@@ -279,7 +349,8 @@ sealed partial class MainForm : Form
                 welcome.ToolTipText=welcome.SubItems[2].Text=Ui.T("Здесь появятся события загрузки");
             }
             stats.Text=Ui.T("Журнал загрузки");
-            status.Text=Ui.T("Для входа в Pinterest откроется отдельное окно браузера.");
+            browser.Invalidate();
+            status.Text=browser.SelectedIndex<0?NoBrowser:Ui.T("Для входа в Pinterest откроется отдельное окно браузера.");
             url.PlaceholderText=Ui.English?"https://www.pinterest.com/search/pins/?q=…":"https://ru.pinterest.com/search/pins/?q=…";
         }
         ApplyLanguage();
@@ -348,6 +419,7 @@ sealed partial class MainForm : Form
         }));
         try {
             var address=Downloader.Parse(url.Text);
+            if(browser.SelectedIndex<0 && address.Host!="i.pinimg.com") throw new InvalidOperationException(NoBrowser);
             if(!Path.IsPathFullyQualified(folder.Text)) throw new ArgumentException(Ui.T("Укажите полный путь к папке."));
             Directory.CreateDirectory(loadedFolder);
             SavePreferences(force:true);
@@ -356,7 +428,7 @@ sealed partial class MainForm : Form
             int max=(int)limit.Value;
             active=new CancellationTokenSource();
             var token=active.Token;
-            var choice=(Browser)browser.SelectedIndex;
+            var choice=(Browser)Math.Max(0,browser.SelectedIndex);
             var mode=(Conflict)conflict.SelectedIndex;
             resetCleanup();
             scanButton.Enabled=delay.Enabled=limit.Enabled=browser.Enabled=conflict.Enabled=timestamp.Enabled=go.Enabled=false;

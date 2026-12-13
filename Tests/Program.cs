@@ -1,4 +1,10 @@
 using System.Net;
+if(BrowserLaunch.Preferred([false,false,false,false,true],0)!=(int)Browser.FirefoxLocal ||
+   BrowserLaunch.Preferred([false,false,false,true],0)!=(int)Browser.Opera ||
+   BrowserLaunch.Preferred([false,true,true],2)!=2 ||
+   BrowserLaunch.Preferred([false,true,true],0)!=1 ||
+   BrowserLaunch.Preferred([false,false,false],1)!=-1)
+    throw new Exception("Browser selection");
 foreach(var link in new[]{"https://ru.pinterest.com/ ","www.pinterest.com","https://pinterest.com/?ref=test"})
     if(!Downloader.Home(Downloader.Parse(link))) throw new Exception(link);
 foreach(var link in new[]{"https://ru.pinterest.com/login/","https://pinterest.com.example.org/","https://ru.pinterest.com/search/pins/"})
@@ -135,7 +141,7 @@ var settings=Path.Combine(dir,"settings.json");
 File.WriteAllText(settings,System.Text.Json.JsonSerializer.Serialize(new{Folder=batch,Url=u.AbsoluteUri,Timestamp=true,Delay="0.75"}));
 var initial=Preferences.Load(batch,settings);
 if(initial!=new Preferences(u.AbsoluteUri,true,"0.75") || Preferences.Load(dir,settings)!=new Preferences()) throw new Exception("Migration");
-var changedPrefs=new Preferences("https://example.org/a'b",false,"0,25",2,1,123);
+var changedPrefs=new Preferences("https://example.org/a'b",false,"0,25",(int)Browser.Opera,1,123);
 changedPrefs.Save(batch);
 new Preferences("second",true,"1",1,2,99).Save(dir);
 if(Preferences.Load(batch,settings)!=changedPrefs || Preferences.Load(dir,settings)!=new Preferences("second",true,"1",1,2,99)) throw new Exception("Folder isolation");

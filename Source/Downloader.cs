@@ -201,7 +201,7 @@ sealed partial class Downloader
         }
         if(url.Host=="i.pinimg.com") { await Save(url,true); return Saved>0?"Готово":skipped>0?"Файл уже есть":"Картинка недоступна"; }
         report((Ui.English ? $"Starting {choice}…" : $"Запускаю {choice}…"));
-        using IBrowser browser=choice==Browser.Firefox ? new Firefox() : new Chromium(choice);
+        using IBrowser browser=choice is Browser.Firefox or Browser.FirefoxLocal ? new Firefox(choice) : new Chromium(choice);
         browser.Start(url.AbsoluteUri,test,ct);
         current=browser;
         bool home=Home(url);

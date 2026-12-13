@@ -28,7 +28,7 @@ sealed record Preferences(string Url="",bool Timestamp=false,string Delay="0,5",
             if(db.Scalar("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='preferences'")=="1"
                 && db.Query("SELECT body FROM preferences WHERE id=1").FirstOrDefault() is {} row){
                 var p=JsonSerializer.Deserialize<Preferences>(row[0]);
-                if(p is { Url:not null,Delay:not null,Browser:>=0 and <=2,Conflict:>=0 and <=2,Limit:>=0 and <=1000000 }
+                if(p is { Url:not null,Delay:not null,Browser:>=0 and <=(int)global::Browser.FirefoxLocal,Conflict:>=0 and <=2,Limit:>=0 and <=1000000 }
                     && Downloader.TryDelay(p.Delay,out _)) return p;
                 throw new InvalidDataException(Ui.T("Некорректные настройки папки."));
             }

@@ -3,7 +3,7 @@ using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text.Json;
 
-enum Browser { Firefox, Chrome, Edge }
+enum Browser { Firefox, Chrome, Edge, Opera, FirefoxLocal }
 interface IBrowser : IDisposable
 {
     void Start(string url,bool test,CancellationToken token);
@@ -90,18 +90,42 @@ sealed class Chromium(Browser browser) : IBrowser
 
 static class BrowserLaunch
 {
+    public static string? Find(Browser browser)
+    {
+        if(browser==Browser.FirefoxLocal) return File.Exists(LocalFirefox.Exe)?LocalFirefox.Exe:null;
+        string[] paths=browser switch {
+            Browser.Firefox=>[@"Mozilla Firefox\firefox.exe"],
+            Browser.Chrome=>[@"Google\Chrome\Application\chrome.exe"],
+            Browser.Edge=>[@"Microsoft\Edge\Application\msedge.exe"],
+            Browser.Opera=>[@"Programs\Opera\opera.exe",@"Opera\opera.exe",
+                            @"Programs\Opera\launcher.exe",@"Opera\launcher.exe"],
+            _=>throw new ArgumentOutOfRangeException(nameof(browser))
+        };
+        foreach(string key in new[]{"ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"})
+        {
+            var root=Environment.GetEnvironmentVariable(key);
+            if(string.IsNullOrEmpty(root) || !Path.IsPathFullyQualified(root)) continue;
+            foreach(string relative in paths)
+            {
+                string exe=Path.Combine(root,relative);
+                if(File.Exists(exe)) return exe;
+            }
+        }
+        return null;
+    }
+
+    public static int Preferred(bool[] installed,int index) =>
+        index>=0 && index<installed.Length && installed[index] ? index : Array.IndexOf(installed,true);
+
     public static ProcessStartInfo Create(Browser browser,bool test,out string profile)
     {
-        string relative=browser==Browser.Firefox ? @"Mozilla Firefox\firefox.exe" : browser==Browser.Chrome ? @"Google\Chrome\Application\chrome.exe" : @"Microsoft\Edge\Application\msedge.exe";
-        string exe=new[]{"ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"}
-            .Select(k=>Path.Combine(Environment.GetEnvironmentVariable(k)??"",relative))
-            .FirstOrDefault(File.Exists) ?? throw new Exception((Ui.English ? $"{browser} was not found." : $"{browser} не найден."));
+        string exe=Find(browser) ?? throw new Exception(Ui.English ? $"{browser} was not found." : $"{browser} не найден.");
         profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "PinShelf",(test?"Test":"")+browser);
         Directory.CreateDirectory(profile);
 
         var psi=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true};
-        if(browser==Browser.Firefox) {
+        if(browser is Browser.Firefox or Browser.FirefoxLocal) {
             psi.ArgumentList.Add("-no-remote");
             psi.ArgumentList.Add("-profile");
             psi.ArgumentList.Add(profile);

@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 
-sealed class Firefox : IBrowser
+sealed class Firefox(Browser choice) : IBrowser
 {
     readonly TcpClient client = new();
     NetworkStream stream = null!;
@@ -13,7 +13,7 @@ sealed class Firefox : IBrowser
 
     public void Start(string url, bool test, CancellationToken token)
     {
-        var psi=BrowserLaunch.Create(Browser.Firefox,test,out var profile);
+        var psi=BrowserLaunch.Create(choice,test,out var profile);
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
