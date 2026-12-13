@@ -1,17 +1,77 @@
 # PinShelf
 
-Приложение на C# и Windows Forms для скачивания изображений с Pinterest. Поддерживает Firefox, Chrome и Edge. Хранит историю и настройки в файле pinshelf.db для каждой папки загрузки.
+[![Создано с помощью ИИ / Built with AI](https://img.shields.io/badge/Built_with_AI-OpenAI_Codex-7048B8)](#ai)
+![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)
+![C# и .NET 9](https://img.shields.io/badge/C%23-.NET_9-512BD4)
+![Интерфейс / Interface RU и EN](https://img.shields.io/badge/UI-RU_%2F_EN-087F5B)
+[![Релизы / Releases](https://img.shields.io/github/v/release/SlothDpal/PinShelf?label=Release)](https://github.com/SlothDpal/PinShelf/releases)
 
-## Сборка и проверка
+**[Русский](#ru) · [English](#en)**
 
-В Windows x64 установите .NET 9 SDK. Закройте PinShelf и выполните в PowerShell из корня проекта одну команду.
+<a id="ai"></a>
+
+Проект разработан с помощью ИИ (OpenAI Codex).<br>
+This project was built with AI assistance from OpenAI Codex.
+
+<a id="ru"></a>
+
+## Русский
+
+PinShelf скачивает изображения из поиска Pinterest, отдельные пины и рекомендации к ним. Для одной картинки можно вставить прямую ссылку с `i.pinimg.com`. Короткие ссылки `pin.it` тоже поддерживаются.
+
+### Быстрый старт
+
+1. Установите [.NET Desktop Runtime 9 для Windows x64](https://dotnet.microsoft.com/ru-ru/download/dotnet/9.0). Скачайте `PinShelf.exe` со [страницы релизов](https://github.com/SlothDpal/PinShelf/releases) и запустите его.
+2. Нажмите **Выбрать…** и укажите папку. Сделайте это до вставки ссылки, поскольку PinShelf восстановит настройки папки, включая предыдущую ссылку.
+3. Выберите установленный браузер (Firefox, Chrome или Edge), вставьте ссылку и задайте лимит. Значение `0` снимает ограничение. Для пина лимит действует только на рекомендации.
+4. Нажмите **Скачать**. Если Pinterest попросит войти, сделайте это в открывшемся окне браузера. Если загрузка приостановлена, нажмите **Продолжить**.
+
+По умолчанию интерфейс русский. Переключатель **RU / EN** рядом с выбором браузера меняет язык для всех папок. PinShelf запоминает выбор. В релизе `v1.0.0` переключателя ещё нет.
+
+### Работа с коллекцией
+
+- **Возобновление.** Откройте **История загрузок…**, выберите задание и нажмите **Возобновить**.
+- **Проверка файлов.** При повторной загрузке PinShelf проверяет наличие файла и его SHA-256 перед пропуском известной ссылки. В режиме перезаписи эта проверка отключена.
+- **Поиск копий.** Кнопка **Найти копии** запускает поиск точных совпадений, включая подпапки. Перед перемещением в Корзину проверьте отметки в окне **Очистить копии…**.
+- **Перенос.** Закройте PinShelf и скопируйте папку целиком вместе с `pinshelf.db`. В этой базе SQLite хранятся история, настройки папки и контрольные суммы.
+
+### Сборка и проверка
+
+Установите .NET 9 SDK для Windows x64 и закройте PinShelf. В корне репозитория выполните команду в PowerShell.
 
 ```powershell
 .\build.ps1
 ```
 
-Скрипт публикует приложение в Release и запускает проверки. Для запуска Release\PinShelf.exe требуется .NET Desktop Runtime 9 x64.
+Скрипт собирает приложение Windows Forms, публикует `Release\PinShelf.exe` и запускает автоматические тесты.
 
-## Использование
+<a id="en"></a>
 
-Выберите браузер, укажите ссылку Pinterest и папку для сохранения. Запустите загрузку. При повторном запуске PinShelf проверяет наличие и SHA-256 ранее скачанных файлов, если режим перезаписи выключен.
+## English
+
+PinShelf downloads images from Pinterest search results, individual pins and their recommendations. Paste a direct `i.pinimg.com` link to download a single image. Short `pin.it` links also work.
+
+### Quick start
+
+1. Install the [.NET 9 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0). Download `PinShelf.exe` from [Releases](https://github.com/SlothDpal/PinShelf/releases) and run it.
+2. Select **EN** next to the browser selector. Russian is the default. PinShelf remembers your choice across all folders. Release `v1.0.0` predates the language selector. To use English, build from source as described below or choose a release that includes the selector.
+3. Click **Browse…** and choose a folder before pasting a link. PinShelf restores that folder’s settings, including the previous link.
+4. Choose an installed browser (Firefox, Chrome or Edge), paste the link and set the image limit. Use `0` for unlimited downloads. For a pin, the limit applies only to recommendations.
+5. Click **Download**. If Pinterest asks you to sign in, use the browser window that opens. If the download pauses, click **Resume**.
+
+### Managing your collection
+
+- **Resume a download.** Open **Download history…**, select a job and click **Resume**.
+- **Verify files.** Before skipping a previously downloaded URL, PinShelf checks that the file exists and verifies its SHA-256 hash. Overwrite mode disables this check.
+- **Find duplicates.** Click **Find duplicates** to scan the folder and its subfolders for exact matches. Review the selection in **Clean up copies…** before moving files to the Recycle Bin.
+- **Move a collection.** Close PinShelf and copy the entire folder, including `pinshelf.db`. This SQLite database stores download history, folder settings and file checksums.
+
+### Build and test
+
+Install the .NET 9 SDK for Windows x64 and close PinShelf. From the repository root, run the following command in PowerShell.
+
+```powershell
+.\build.ps1
+```
+
+The script builds the Windows Forms app, publishes `Release\PinShelf.exe` and runs the automated tests.
