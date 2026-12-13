@@ -1,4 +1,21 @@
 using System.Net;
+foreach(var link in new[]{"https://ru.pinterest.com/ ","www.pinterest.com","https://pinterest.com/?ref=test"})
+    if(!Downloader.Home(Downloader.Parse(link))) throw new Exception(link);
+foreach(var link in new[]{"https://ru.pinterest.com/login/","https://pinterest.com.example.org/","https://ru.pinterest.com/search/pins/"})
+{
+    if(Downloader.Home(new Uri(link))) throw new Exception(link);
+    try { Downloader.Parse(link); throw new Exception(link); } catch(ArgumentException) {}
+}
+foreach(var link in new[]{"https://ru.pinterest.com/pin/123/","https://ru.pinterest.com/search/pins/?q=test","https://pin.it/abc"})
+    if(Downloader.Home(Downloader.Parse(link))) throw new Exception(link);
+foreach(var host in new[]{"pinterest.be","www.pinterest.co.za","ar.pinterest.com.ar"})
+    foreach(var path in new[]{"/","/pin/123/","/search/pins/?q=red%20fox&x=1"})
+        if(Downloader.Parse(host+path).AbsoluteUri!="https://www.pinterest.com"+path) throw new Exception(host+path);
+foreach(var host in new[]{"ru.pinterest.com","www.pinterest.co.uk","pinterest.com.br"})
+    if(Downloader.Parse(host).Host!=host) throw new Exception(host);
+foreach(var bad in new[]{"pinterest.fake","pinterest.com.example.org","notpinterest.be","https://user@pinterest.be/","pinterest.be/login/"})
+    try { Downloader.Parse(bad); throw new Exception(bad); } catch(ArgumentException) {}
+Console.WriteLine("Home feed and regional links OK");
 foreach(string value in new[]{"0,5","0.5"})
 {
     if(!Downloader.TryDelay(value,out var seconds) || DateTimeOffset.UnixEpoch.AddSeconds(seconds).ToUnixTimeMilliseconds()!=500) throw new Exception(value);

@@ -72,7 +72,7 @@ sealed partial class MainForm
             (Caption("Ссылка на поиск Pinterest, пин или картинку"),26),
             (Line((url,0),(paste,118)),40),
             (Line((timestamp,0)),36),
-            (Line((Caption("Браузер"),170),(browser,0)),38),
+            (Line((Caption("Браузер"),170),(browser,0),(account,196)),38),
             (Line((Caption("Если файл уже есть"),170),(conflict,0)),38),
             (Line((Caption("Лимит картинок"),170),(limit,112),(Caption("0 — без ограничения"),0),(Caption("Задержка, с"),122),(delay,92)),40),
             (Line((go,152),(pause,150),(cancel,152),(new Panel(),0)),46),

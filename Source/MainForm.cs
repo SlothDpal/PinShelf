@@ -29,6 +29,31 @@ sealed partial class MainForm : Form
     }
 
     readonly TextBox url=new(), folder=new();
+    readonly Button account=new(){Text="Сменить аккаунт"};
+
+    async void SwitchAccount(object? sender,EventArgs args)
+    {
+        if(active!=null)return;
+        var choice=(Browser)browser.SelectedIndex;
+        var instructions=Ui.English
+            ? "In the Pinterest menu, sign out and sign in with another account. Close the browser window when finished."
+            : "В меню Pinterest выйдите из аккаунта и войдите под другой записью. Затем закройте окно браузера.";
+        if(MessageBox.Show(this,instructions,"PinShelf — "+choice,MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+        try {
+            go.Enabled=scanButton.Enabled=browser.Enabled=false;
+            status.Text=instructions;
+            var start=BrowserLaunch.Create(choice,false,out _);
+            start.ArgumentList.Add("https://www.pinterest.com/");
+            using var process=System.Diagnostics.Process.Start(start) ?? throw new IOException(Ui.English?"Browser failed to start":"Не удалось открыть браузер");
+            await process.WaitForExitAsync();
+            if(!IsDisposed)status.Text=Ui.English?"Ready":"Готово";
+        } catch(Exception error) {
+            if(!IsDisposed)status.Text=error.Message;
+        } finally {
+            if(!IsDisposed)go.Enabled=scanButton.Enabled=browser.Enabled=true;
+        }
+    }
+
     readonly ComboBox browser=new(){DropDownStyle=ComboBoxStyle.DropDownList};
     readonly ComboBox conflict=new(){DropDownStyle=ComboBoxStyle.DropDownList};
     readonly CheckBox timestamp=new(){Text="Создавать в папке подпапку со штампом времени", Checked=false};
@@ -130,7 +155,7 @@ sealed partial class MainForm : Form
             Ui.T("""
             1. Нажмите «Выбрать…» и укажите папку для картинок.
             2. Выберите установленный браузер.
-            3. Скопируйте ссылку на поиск Pinterest или пин (можно pin.it).
+            3. Скопируйте ссылку на главную, поиск или пин (можно pin.it).
                Для одной картинки скопируйте ссылку с i.pinimg.com.
                Нажмите «Вставить».
             4. Укажите лимит и нажмите «Скачать».
@@ -144,6 +169,8 @@ sealed partial class MainForm : Form
             После остановки выберите «История» → задание → «Возобновить».
             Если задания нет, нажмите «Выбрать…» и укажите папку с картинками.
             """),Ui.T("PinShelf — как скачать картинки"));
+        account.Click+=SwitchAccount;
+        go.EnabledChanged+=(_,_)=>account.Enabled=go.Enabled;
         browser.Items.AddRange(new object[]{"Mozilla Firefox","Google Chrome","Microsoft Edge"});
         browser.SelectedIndex=0;
         var paste=new Button{Text="Вставить"};
@@ -198,9 +225,10 @@ sealed partial class MainForm : Form
         void ApplyLanguage()
         {
             SetTips(tips,
+                (account,"Открыть Pinterest в профиле PinShelf для смены аккаунта.","Open Pinterest in the PinShelf profile to switch accounts."),
                 (browser,"Выберите браузер для работы с Pinterest.","Choose a browser for Pinterest."),
                 (language,"Сменить язык интерфейса.","Change the interface language."),
-                (url,"Вставьте ссылку на пин, поиск или изображение.","Enter a pin, search or image URL."),
+                (url,"Вставьте ссылку на главную, пин, поиск или изображение.","Enter a home feed, pin, search or image URL."),
                 (paste,"Вставить ссылку из буфера обмена.","Paste a URL from the clipboard."),
                 (folder,"Укажите полный путь к папке загрузки.","Enter the full path to the download folder."),
                 (browse,"Выбрать папку и загрузить её настройки.","Choose a folder and load its settings."),

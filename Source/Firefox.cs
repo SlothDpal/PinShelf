@@ -13,9 +13,7 @@ sealed class Firefox : IBrowser
 
     public void Start(string url, bool test, CancellationToken token)
     {
-        var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PinShelf", test ? "TestFirefox" : "Firefox");
-        Directory.CreateDirectory(profile);
+        var psi=BrowserLaunch.Create(Browser.Firefox,test,out var profile);
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -25,11 +23,7 @@ sealed class Firefox : IBrowser
             user_pref("browser.shell.checkDefaultBrowser", false);
             user_pref("browser.startup.homepage_override.mstone", "ignore");
             """);
-        string exe = new[]{"ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"}
-            .Select(k => Path.Combine(Environment.GetEnvironmentVariable(k) ?? "", @"Mozilla Firefox\firefox.exe"))
-            .FirstOrDefault(File.Exists) ?? throw new Exception(Ui.T("Firefox не найден в стандартных папках."));
-        var psi = new ProcessStartInfo(exe) { UseShellExecute=false, CreateNoWindow=true };
-        foreach(string arg in new[]{"-no-remote","-profile",profile,"-marionette"}) psi.ArgumentList.Add(arg);
+        psi.ArgumentList.Add("-marionette");
         if(test) psi.ArgumentList.Add("-headless");
         psi.ArgumentList.Add("about:blank");
         process = Process.Start(psi)!;
@@ -117,6 +111,3 @@ window.scrollBy(0,Math.max(300,innerHeight*0.78));return [main?.startsWith('http
 })();
 """;
 }
-
-
-

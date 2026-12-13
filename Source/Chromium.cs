@@ -16,18 +16,9 @@ sealed class Chromium(Browser browser) : IBrowser
     int sequence;
     public void Start(string url,bool test,CancellationToken token)
     {
-        string relative=browser==Browser.Chrome ? @"Google\Chrome\Application\chrome.exe" : @"Microsoft\Edge\Application\msedge.exe";
-        string exe=new[]{"ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"}
-            .Select(k=>Path.Combine(Environment.GetEnvironmentVariable(k)??"",relative))
-            .FirstOrDefault(File.Exists) ?? throw new Exception((Ui.English ? $"{browser} was not found." : $"{browser} не найден."));
-        string profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PinShelf",(test?"Test":"")+browser);
-        Directory.CreateDirectory(profile);
+        var psi=BrowserLaunch.Create(browser,test,out var profile);
         string info=Path.Combine(profile,"DevToolsActivePort");
-        var psi=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true};
-        foreach(string arg in new[]{"--user-data-dir="+profile,"--remote-debugging-port=0","--no-first-run",
-            "--no-default-browser-check","--disable-background-mode","--disable-session-crashed-bubble"})
-            psi.ArgumentList.Add(arg);
+        psi.ArgumentList.Add("--remote-debugging-port=0");
         if(test) psi.ArgumentList.Add("--headless=new");
         psi.ArgumentList.Add("about:blank");
         var previous=File.Exists(info)?File.ReadAllText(info):"";
@@ -97,4 +88,28 @@ sealed class Chromium(Browser browser) : IBrowser
     }
 }
 
+static class BrowserLaunch
+{
+    public static ProcessStartInfo Create(Browser browser,bool test,out string profile)
+    {
+        string relative=browser==Browser.Firefox ? @"Mozilla Firefox\firefox.exe" : browser==Browser.Chrome ? @"Google\Chrome\Application\chrome.exe" : @"Microsoft\Edge\Application\msedge.exe";
+        string exe=new[]{"ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"}
+            .Select(k=>Path.Combine(Environment.GetEnvironmentVariable(k)??"",relative))
+            .FirstOrDefault(File.Exists) ?? throw new Exception((Ui.English ? $"{browser} was not found." : $"{browser} не найден."));
+        profile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PinShelf",(test?"Test":"")+browser);
+        Directory.CreateDirectory(profile);
 
+        var psi=new ProcessStartInfo(exe){UseShellExecute=false,CreateNoWindow=true};
+        if(browser==Browser.Firefox) {
+            psi.ArgumentList.Add("-no-remote");
+            psi.ArgumentList.Add("-profile");
+            psi.ArgumentList.Add(profile);
+            return psi;
+        }
+        foreach(string arg in new[]{"--user-data-dir="+profile,"--no-first-run",
+            "--no-default-browser-check","--disable-background-mode","--disable-session-crashed-bubble"})
+            psi.ArgumentList.Add(arg);
+        return psi;
+    }
+}

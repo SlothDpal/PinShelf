@@ -10,6 +10,7 @@ sealed partial class Downloader
         DefaultRequestHeaders = { {"User-Agent","Mozilla/5.0"} }
     };
     static bool Pinterest(Uri u) => Regex.IsMatch(u.Host,@"^([a-z0-9-]+\.)*pinterest\.(com|ru|fr|de|it|es|ca|co\.uk|com\.au|jp|ch|at|pt|nl|se|com\.mx|com\.br|co\.kr|cl|dk|nz|ph|ie|co\.in)$");
+    internal static bool Home(Uri u) => Pinterest(u) && u.AbsolutePath=="/";
     static string Pin(Uri u) => Regex.Match(u.AbsolutePath,@"^/pin/(?:[^/]*--)?(\d+)/?$").Groups[1].Value;
     static string? Query(Uri u) => u.AbsolutePath.TrimEnd('/')=="/search/pins" ? HttpUtility.ParseQueryString(u.Query)["q"] : null;
 
@@ -18,11 +19,16 @@ sealed partial class Downloader
         string s=input.Trim().Replace(@"\&","&");
         var link=Regex.Match(s,@"https?://[^\s)]+",RegexOptions.IgnoreCase);
         s=link.Success ? link.Value : "https://"+s;
-        if(Uri.TryCreate(s,UriKind.Absolute,out var u) && u.IsDefaultPort && u.UserInfo=="" &&
-            (u.Host=="i.pinimg.com" || (u.Host=="pin.it" && Regex.IsMatch(u.AbsolutePath,@"^/[\w-]+/?$")) ||
-             (Pinterest(u) && (Pin(u)!="" || !string.IsNullOrWhiteSpace(Query(u))))))
-            return new UriBuilder(u){Scheme="https",Port=-1}.Uri;
-        throw new ArgumentException(Ui.T("Вставьте ссылку на пин, поиск Pinterest, pin.it или i.pinimg.com."));
+        if(Uri.TryCreate(s,UriKind.Absolute,out var u) && u.IsDefaultPort && u.UserInfo=="")
+        {
+            // Unknown regional hosts are aliases only. Never open them directly.
+            if(!Pinterest(u) && Regex.IsMatch(u.Host,@"^([a-z0-9-]+\.)*pinterest\.((co|com)\.)?[a-z]{2}$"))
+                u=new UriBuilder(u){Host="www.pinterest.com"}.Uri;
+            if(u.Host=="i.pinimg.com" || (u.Host=="pin.it" && Regex.IsMatch(u.AbsolutePath,@"^/[\w-]+/?$")) ||
+             Home(u) || (Pinterest(u) && (Pin(u)!="" || !string.IsNullOrWhiteSpace(Query(u)))))
+                return new UriBuilder(u){Scheme="https",Port=-1}.Uri;
+        }
+        throw new ArgumentException(Ui.T("Вставьте ссылку на главную Pinterest, пин, поиск, pin.it или i.pinimg.com."));
     }
 
     static string? Format(byte[] b)
@@ -198,6 +204,7 @@ sealed partial class Downloader
         using IBrowser browser=choice==Browser.Firefox ? new Firefox() : new Chromium(choice);
         browser.Start(url.AbsoluteUri,test,ct);
         current=browser;
+        bool home=Home(url);
         string? query=Query(url);
         string pin=Pin(url);
         int idle=0;
@@ -208,15 +215,15 @@ sealed partial class Downloader
             await Gate(ct,true);
             var data=browser.Scan();
             var page=new Uri(data[3].GetString()!);
-            if(Pinterest(page) && pin=="" && query==null) { pin=Pin(page); query=Query(page); }
-            if(!Pinterest(page) || (query!=null ? Query(page)!=query : pin=="" || Pin(page)!=pin))
+            if(!home && Pinterest(page) && pin=="" && query==null) { pin=Pin(page); query=Query(page); }
+            if(home ? !Home(page) : !Pinterest(page) || (query!=null ? Query(page)!=query : pin=="" || Pin(page)!=pin))
             {
                 report(Ui.T("Ожидаю страницу Pinterest. Если нужно, войдите в браузере."));
                 if(++idle>=60) {reason="Страница недоступна";break;}
                 continue;
             }
             int before=seen.Count;
-            if(query==null && Uri.TryCreate(data[0].GetString(),UriKind.Absolute,out var main)
+            if(pin!="" && Uri.TryCreate(data[0].GetString(),UriKind.Absolute,out var main)
                 && main.Host=="i.pinimg.com" && seen.Add(Key(main))) await Save(main,true);
             foreach(var item in data[1].EnumerateArray())
             {
@@ -232,7 +239,7 @@ sealed partial class Downloader
             if(idle>=60) {reason="Нет доступных карточек";break;}
             report(idle>=3 && next==1 ? Ui.T("Если Pinterest просит вход, войдите в окне браузера.") : Summary+Ui.T("   •   Прокручиваю…"));
         }
-        return reason+(query==null && !mainSaved?" • исходник не сохранён":"");
+        return reason+(pin!="" && !mainSaved?" • исходник не сохранён":"");
     }
     }
 }

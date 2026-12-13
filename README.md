@@ -17,7 +17,7 @@ This project was built with AI assistance from OpenAI Codex.
 
 ## Русский
 
-PinShelf скачивает изображения из поиска Pinterest, отдельные пины и рекомендации к ним. Для одной картинки можно вставить прямую ссылку с `i.pinimg.com`. Короткие ссылки `pin.it` тоже поддерживаются.
+PinShelf скачивает изображения с главной страницы Pinterest (`https://ru.pinterest.com/`) и из поиска, отдельные пины и рекомендации к ним. Для одной картинки можно вставить прямую ссылку с `i.pinimg.com`. Короткие ссылки `pin.it` тоже поддерживаются. Для незнакомых региональных адресов вида `pinterest.xx`, `pinterest.co.xx` и `pinterest.com.xx` PinShelf открывает тот же путь и параметры на `www.pinterest.com`.
 
 ### Быстрый старт
 
@@ -50,7 +50,7 @@ PinShelf скачивает изображения из поиска Pinterest, 
 
 ## English
 
-PinShelf downloads images from Pinterest search results, individual pins and their recommendations. Paste a direct `i.pinimg.com` link to download a single image. Short `pin.it` links also work.
+PinShelf downloads images from the Pinterest home feed (`https://www.pinterest.com/`), search results, individual pins and their recommendations. Paste a direct `i.pinimg.com` link to download a single image. Short `pin.it` links also work. For unrecognized regional addresses such as `pinterest.xx`, `pinterest.co.xx` and `pinterest.com.xx`, PinShelf opens the same path and query on `www.pinterest.com`.
 
 ### Quick start
 

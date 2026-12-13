@@ -70,7 +70,7 @@ static class Ui
         ["Проверка старых файлов. "] = "Checking legacy files. ",
         ["Повреждён файл прогресса."] = "Corrupt progress file.",
         [" Проверьте окно браузера и нажмите «Продолжить»."] = " Check the browser window and click Resume.",
-        ["Вставьте ссылку на пин, поиск Pinterest, pin.it или i.pinimg.com."] = "Paste a link to a pin, Pinterest search, pin.it or i.pinimg.com.",
+        ["Вставьте ссылку на главную Pinterest, пин, поиск, pin.it или i.pinimg.com."] = "Paste a link to the Pinterest home feed, a pin, search, pin.it or i.pinimg.com.",
         ["Ограничение"] = "Rate limit",
         ["Ссылка не совпадает с заданием."] = "The link does not match the job.",
         ["Запуск"] = "Launch",
@@ -166,7 +166,7 @@ static class Ui
         ["""
             1. Нажмите «Выбрать…» и укажите папку для картинок.
             2. Выберите установленный браузер.
-            3. Скопируйте ссылку на поиск Pinterest или пин (можно pin.it).
+            3. Скопируйте ссылку на главную, поиск или пин (можно pin.it).
                Для одной картинки скопируйте ссылку с i.pinimg.com.
                Нажмите «Вставить».
             4. Укажите лимит и нажмите «Скачать».
@@ -179,8 +179,9 @@ static class Ui
             После проверки в браузере нажмите «Продолжить», если стоит пауза.
             После остановки выберите «История» → задание → «Возобновить».
             Если задания нет, нажмите «Выбрать…» и укажите папку с картинками.
-            """] = "1. Click Browse… and choose a folder for the images.\n2. Select an installed browser.\n3. Copy a Pinterest search or pin link (including pin.it), or an\n   i.pinimg.com link for a single image. Click Paste.\n4. Set a limit and click Download. If Pinterest asks you to sign in,\n   use the browser window that opens.\n5. Click Open folder to view the images.\n\nA limit of 10 saves up to 10 new images. Use 0 for no limit.\nFor a pin, the limit applies only to recommendations.\n\nAfter browser verification, click Resume if paused.\nTo resume a stopped download, open History,\nselect the job and click Resume. If it is missing, click Browse…\nand choose the folder containing the images.",
+            """] = "1. Click Browse… and choose a folder for the images.\n2. Select an installed browser.\n3. Copy a home feed, search or pin link (including pin.it), or an\n   i.pinimg.com link for a single image. Click Paste.\n4. Set a limit and click Download. If Pinterest asks you to sign in,\n   use the browser window that opens.\n5. Click Open folder to view the images.\n\nA limit of 10 saves up to 10 new images. Use 0 for no limit.\nFor a pin, the limit applies only to recommendations.\n\nAfter browser verification, click Resume if paused.\nTo resume a stopped download, open History,\nselect the job and click Resume. If it is missing, click Browse…\nand choose the folder containing the images.",
         ["PinShelf — как скачать картинки"] = "PinShelf — how to download images",
+        ["Сменить аккаунт"] = "Switch account",
         ["Браузер"] = "Browser",
         ["Ссылка на поиск Pinterest, пин или картинку"] = "Pinterest search, pin or image link",
         ["Вставить"] = "Paste",
